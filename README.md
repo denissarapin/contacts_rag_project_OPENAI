@@ -1,136 +1,192 @@
-# Contacts Management Project
+# Contacts CRM with AI Assistant
 
-Django web application for managing contacts with REST API support, CSV import functionality, and weather integration.
+A production-style Django CRM for contact management with:
+- classic web UI (session auth),
+- secure REST API (JWT + throttling),
+- AI assistant with retrieval (RAG + hybrid search),
+- weather enrichment,
+- async background processing (Celery + Redis),
+- PostgreSQL + pgvector.
 
-## Features
+## Core Features
 
-- **Contact Management**: Create, read, update, and delete contacts
-- **CSV Import**: Bulk import contacts from CSV files with automatic status normalization (Polish → English)
-- **REST API**: Full CRUD API endpoints for contacts
-- **Weather Integration**: Displays current weather information for each contact's city
-- **Responsive Design**: Mobile-friendly interface with Bootstrap 5
-- **Status Management**: Customizable contact statuses with normalization
+- Contact CRUD (web + API)
+- CSV import with status normalization
+- Contact status management
+- Weather data for contact cities (Open-Meteo + Nominatim)
+- AI chat assistant connected to CRM data
+- Hybrid retrieval: PostgreSQL full-text + vector embeddings + RRF ranking
+- Token usage tracking for OpenAI requests
+- Background jobs:
+  - weather refresh,
+  - embedding indexing,
+  - batch weather prefetch.
 
 ## Tech Stack
 
-- Django 6.0.1
+- Python 3.11+
+- Django 6
 - Django REST Framework
-- SQLite (development)
-- Bootstrap 5
-- Docker & Docker Compose
+- PostgreSQL 16 + `pgvector`
+- Redis
+- Celery + Celery Beat
+- OpenAI API
+- Bootstrap 5 + vanilla JavaScript
+- Docker Compose
 
-## Installation
+## Architecture Overview
 
-### Local Development
+- `config/`:
+  - Django settings, root URLs, Celery bootstrap.
+- `contacts/`:
+  - `models.py`: domain models (`Contact`, `ContactStatus`, `OpenAIUsageRecord`)
+  - `views.py`: web pages
+  - `api_views.py` + `ai/api.py`: REST endpoints
+  - `ai/`: chat service, prompts, RAG, embeddings, hybrid retrieval, usage logging
+  - `tasks.py`: Celery tasks
+  - `signals.py`: async embedding trigger on contact save
+- `templates/` + `static/`: UI templates and frontend logic.
 
-1. Clone the repository:
+## Authentication & Security Model
+
+- **Web UI** uses Django session authentication.
+  - Login route: `/accounts/login/`
+- **API** uses DRF auth:
+  - Session auth (browser/admin usage)
+  - JWT auth (external clients)
+- Default DRF permission: `IsAuthenticated`
+- Throttling enabled globally and by scope (`contacts_api`, `chat_api`, `chat_stream_api`)
+
+JWT endpoints:
+- `POST /api/auth/token/`
+- `POST /api/auth/token/refresh/`
+
+## API Endpoints
+
+### Contacts API
+
+- `GET /api/contacts/`
+- `POST /api/contacts/`
+- `GET /api/contacts/{id}/`
+- `PUT /api/contacts/{id}/`
+- `PATCH /api/contacts/{id}/`
+- `DELETE /api/contacts/{id}/`
+
+### AI Chat API
+
+- `POST /api/chat/` - non-streamed reply
+- `POST /api/chat/stream/` - streamed plain-text reply
+- `GET /api/chat/history/` - session chat history
+- `POST /api/chat/new/` - reset chat session
+
+## Environment Variables
+
+Use `.env.example` as a baseline.
+
+### Required in practice
+
+- `DJANGO_SECRET_KEY`
+- `OPENAI_API_KEY` (for AI features)
+- DB settings (`POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`)
+- `REDIS_URL`
+
+### Frequently tuned
+
+- `DEBUG`, `ALLOWED_HOSTS`
+- RAG: `RAG_MAX_CONTACTS`, `RAG_USE_HYBRID`, `RAG_PROMPT_TOKEN_BUDGET`, `RAG_INDEX_EMBEDDINGS`
+- Chat memory: `CHAT_HISTORY_TTL`, `CHAT_HISTORY_MAX_MESSAGES`, rolling summary settings
+- DRF throttle rates:
+  - `DRF_USER_THROTTLE_RATE`
+  - `DRF_CONTACTS_THROTTLE_RATE`
+  - `DRF_CHAT_THROTTLE_RATE`
+  - `DRF_CHAT_STREAM_THROTTLE_RATE`
+
+## Quick Start (Docker, Recommended)
+
+1) Create `.env`:
+
 ```bash
-git clone https://github.com/denissarapin/contacts_project.git
-cd contacts_project
+cp .env.example .env
 ```
 
-2. Create virtual environment:
+2) Start services:
+
+```bash
+docker compose up --build
+```
+
+3) Create admin user:
+
+```bash
+docker compose exec web python manage.py createsuperuser
+```
+
+4) Open app:
+- Web UI: `http://localhost:8000/`
+- Admin: `http://localhost:8000/admin/`
+- Login: `http://localhost:8000/accounts/login/`
+
+## Local Development (without Docker)
+
+1) Install dependencies:
+
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-```
-
-3. Install dependencies:
-```bash
 pip install -r requirements.txt
 ```
 
-4. Run migrations:
+2) Ensure PostgreSQL + Redis are running, then configure `.env`.
+
+3) Run migrations:
+
 ```bash
 python manage.py migrate
 ```
 
-5. Start development server:
+4) Start app:
+
 ```bash
 python manage.py runserver
 ```
 
-The application will be available at `http://127.0.0.1:8000/`
-
-### Docker Compose (Recommended)
-
-Project is ready for Docker deployment:
+5) Start worker processes in separate terminals:
 
 ```bash
-docker-compose up --build
+celery -A config worker -l info
+celery -A config beat -l info
 ```
 
-This will:
-- Build the Docker image
-- Run database migrations
-- Start the development server on port 8000
+## Management Commands
 
-Access at `http://localhost:8000/`
+- Normalize statuses:
 
-## API Endpoints
+```bash
+python manage.py normalize_statuses
+```
 
-- `GET /api/contacts/` - List all contacts
-- `POST /api/contacts/` - Create new contact
-- `GET /api/contacts/{id}/` - Get contact details
-- `PUT /api/contacts/{id}/` - Update contact
-- `DELETE /api/contacts/{id}/` - Delete contact
+- Backfill contact embeddings:
 
-**Note:** API returns contacts without `phone_number` and `email` fields in GET responses (for privacy), but these fields are required/optional in POST/PUT requests.
-
-## CSV Import
-
-CSV format should include headers: `first_name,last_name,phone_number,email,city,status`
-
-Status names are automatically normalized:
-- `nowy` → `new`
-- `zagubiony` → `lost`
-- `w trakcie` → `in progress`
-- `nieaktualny` → `outdated`
+```bash
+python manage.py backfill_contact_embeddings
+```
 
 ## Testing
 
-Unit tests are implemented for:
-- Contact model validation
-- API serializer validation
-- CSV import with status normalization
+Run full tests:
 
-Run tests:
 ```bash
 python manage.py test
 ```
 
-Or with Docker:
+With Docker:
+
 ```bash
-docker-compose exec web python manage.py test
+docker compose exec web python manage.py test
 ```
 
-## Project Structure
+## Notes
 
-```
-contacts_project/
-├── config/          # Django project settings
-├── contacts/        # Main app
-│   ├── api_views.py # REST API views
-│   ├── models.py    # Contact and ContactStatus models
-│   ├── views.py     # Web views
-│   ├── serializers.py # API serializers
-│   └── tests.py     # Unit tests
-├── templates/       # HTML templates
-├── static/          # Static files (JS, CSS)
-├── docker-compose.yml
-├── Dockerfile
-└── requirements.txt
-```
-
-## Environment Variables
-
-Optional `.env` file:
-```
-DJANGO_SECRET_KEY=your-secret-key
-DEBUG=True
-ALLOWED_HOSTS=localhost,127.0.0.1
-```
-
-## License
-
-MIT
+- This project expects PostgreSQL (not SQLite) because of full-text search and `pgvector`.
+- If AI features are enabled, make sure `OPENAI_API_KEY` is valid.
+- `celerybeat-schedule` is runtime state and should stay ignored by git.

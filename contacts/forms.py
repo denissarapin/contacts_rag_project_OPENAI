@@ -14,13 +14,24 @@ class ContactForm(forms.ModelForm):
 
     class Meta:
         model = Contact
-        fields = ["first_name", "last_name", "phone_number", "email", "city", "status"]
+        fields = [
+            "first_name",
+            "last_name",
+            "phone_number",
+            "email",
+            "city",
+            "job",
+            "seniority",
+            "status",
+        ]
         widgets = {
             "first_name": forms.TextInput(attrs={"class": "form-control", "required": True}),
             "last_name": forms.TextInput(attrs={"class": "form-control", "required": True}),
             "phone_number": forms.TextInput(attrs={"class": "form-control", "required": True, "placeholder": "123456789"}),
             "email": forms.EmailInput(attrs={"class": "form-control", "required": True}),
             "city": forms.TextInput(attrs={"class": "form-control", "required": True}),
+            "job": forms.Select(attrs={"class": "form-select", "required": True}),
+            "seniority": forms.Select(attrs={"class": "form-select", "required": True}),
             "status": forms.Select(attrs={"class": "form-select", "required": True}),
         }
 

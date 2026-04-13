@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+from datetime import timedelta
 from pathlib import Path
 import os
 from dotenv import load_dotenv
@@ -44,8 +45,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    "django.contrib.postgres",
     "rest_framework",
-    "contacts",
+    "contacts.apps.ContactsConfig",
 ]
 
 MIDDLEWARE = [
@@ -82,9 +84,14 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.getenv("POSTGRES_DB", "contacts"),
+        "USER": os.getenv("POSTGRES_USER", "contacts"),
+        "PASSWORD": os.getenv("POSTGRES_PASSWORD", "contacts"),
+        "HOST": os.getenv("POSTGRES_HOST", "127.0.0.1"),
+        "PORT": os.getenv("POSTGRES_PORT", "5432"),
+        "CONN_MAX_AGE": int(os.getenv("POSTGRES_CONN_MAX_AGE", "0")),
     }
 }
 
@@ -123,21 +130,109 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
+
 CACHES = {
     "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-        "LOCATION": "contacts-cache",
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": REDIS_URL,
+        "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
     }
 }
 
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", REDIS_URL)
+CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", REDIS_URL)
+CELERY_TASK_ALWAYS_EAGER = os.getenv("CELERY_TASK_ALWAYS_EAGER", "False") == "True"
+CELERY_TASK_EAGER_PROPAGATES = True
+
+# Погода: «последний успешный» в Redis (дни) + негативный кэш геокода (сек) + фоновое обновление (сек)
+WEATHER_DISPLAY_CACHE_TTL = int(
+    os.getenv("WEATHER_DISPLAY_CACHE_TTL", str(60 * 60 * 24 * 7))
+)
+WEATHER_NEGATIVE_CACHE_TTL = int(
+    os.getenv("WEATHER_NEGATIVE_CACHE_TTL", str(60 * 10))
+)
+WEATHER_BEAT_INTERVAL_SEC = int(os.getenv("WEATHER_BEAT_INTERVAL_SEC", str(60 * 15)))
+
+CELERY_BEAT_SCHEDULE = {
+    "refresh-weather-for-all-cities": {
+        "task": "contacts.tasks.refresh_weather_for_all_cities",
+        "schedule": timedelta(seconds=WEATHER_BEAT_INTERVAL_SEC),
+    },
+}
+CHAT_REDIS_KEY_PREFIX = "contacts:chat:"
+CHAT_HISTORY_TTL = int(os.getenv("CHAT_HISTORY_TTL", str(60 * 60 * 24 * 7)))
+CHAT_HISTORY_MAX_MESSAGES = int(os.getenv("CHAT_HISTORY_MAX_MESSAGES", "24"))
+CHAT_ASSISTANT_HISTORY_MAX_CHARS = int(os.getenv("CHAT_ASSISTANT_HISTORY_MAX_CHARS", "1200"))
+CHAT_ROLLING_SUMMARY_ENABLED = os.getenv("CHAT_ROLLING_SUMMARY_ENABLED", "True") == "True"
+CHAT_ROLLING_SUMMARY_TRIGGER_MESSAGES = int(
+    os.getenv("CHAT_ROLLING_SUMMARY_TRIGGER_MESSAGES", "16")
+)
+CHAT_ROLLING_SUMMARY_KEEP_MESSAGES = int(
+    os.getenv("CHAT_ROLLING_SUMMARY_KEEP_MESSAGES", "8")
+)
+CHAT_ROLLING_SUMMARY_MAX_INPUT_CHARS = int(
+    os.getenv("CHAT_ROLLING_SUMMARY_MAX_INPUT_CHARS", "14000")
+)
+CHAT_ROLLING_SUMMARY_MAX_COMPLETION = int(
+    os.getenv("CHAT_ROLLING_SUMMARY_MAX_COMPLETION", "500")
+)
+CHAT_SUMMARY_MODEL = (os.getenv("CHAT_SUMMARY_MODEL") or "").strip() or None
+RAG_MAX_CONTACTS = int(os.getenv("RAG_MAX_CONTACTS", "12"))
+RAG_LIST_PAGE_SIZE = int(os.getenv("RAG_LIST_PAGE_SIZE", "10"))
+RAG_PROMPT_TOKEN_BUDGET = int(os.getenv("RAG_PROMPT_TOKEN_BUDGET", "1800"))
+RAG_SKIP_RAG_MAX_MESSAGE_LEN = int(os.getenv("RAG_SKIP_RAG_MAX_MESSAGE_LEN", "96"))
+RAG_USE_HYBRID = os.getenv("RAG_USE_HYBRID", "True") == "True"
+RAG_INDEX_EMBEDDINGS = os.getenv("RAG_INDEX_EMBEDDINGS", "True") == "True"
+RAG_HYBRID_FTS_TOP = int(os.getenv("RAG_HYBRID_FTS_TOP", "80"))
+RAG_HYBRID_VECTOR_TOP = int(os.getenv("RAG_HYBRID_VECTOR_TOP", "80"))
+RAG_RRF_K = int(os.getenv("RAG_RRF_K", "60"))
+OPENAI_EMBEDDING_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
+OPENAI_CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-5.4-nano")
+RAG_EMBEDDING_DIMENSIONS = int(os.getenv("RAG_EMBEDDING_DIMENSIONS", "1536"))
+
 REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.SessionAuthentication",
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "user": os.getenv("DRF_USER_THROTTLE_RATE", "120/min"),
+        "contacts_api": os.getenv("DRF_CONTACTS_THROTTLE_RATE", "60/min"),
+        "chat_api": os.getenv("DRF_CHAT_THROTTLE_RATE", "20/min"),
+        "chat_stream_api": os.getenv("DRF_CHAT_STREAM_THROTTLE_RATE", "10/min"),
+    },
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
-    ]
+    ],
 }
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(
+        minutes=int(os.getenv("JWT_ACCESS_MINUTES", "30"))
+    ),
+    "REFRESH_TOKEN_LIFETIME": timedelta(
+        days=int(os.getenv("JWT_REFRESH_DAYS", "7"))
+    ),
+    "ROTATE_REFRESH_TOKENS": os.getenv("JWT_ROTATE_REFRESH_TOKENS", "True") == "True",
+    "BLACKLIST_AFTER_ROTATION": os.getenv("JWT_BLACKLIST_AFTER_ROTATION", "False")
+    == "True",
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": SECRET_KEY,
+}
+
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/accounts/login/"

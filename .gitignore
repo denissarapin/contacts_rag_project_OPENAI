@@ -27,6 +27,7 @@ db.sqlite3-journal
 *.swo
 *~
 .DS_Store
+celerybeat-schedule
 
 # Environment variables
 .env

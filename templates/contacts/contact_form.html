@@ -90,6 +90,37 @@
         {% endif %}
       </div>
 
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="form-label">
+            {{ form.job.label }}
+            <span class="text-danger">*</span>
+          </label>
+          {{ form.job }}
+          {% if form.job.errors %}
+            <div class="invalid-feedback d-block">
+              {{ form.job.errors|striptags }}
+            </div>
+          {% else %}
+            <div class="invalid-feedback">Please provide a valid value.</div>
+          {% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">
+            {{ form.seniority.label }}
+            <span class="text-danger">*</span>
+          </label>
+          {{ form.seniority }}
+          {% if form.seniority.errors %}
+            <div class="invalid-feedback d-block">
+              {{ form.seniority.errors|striptags }}
+            </div>
+          {% else %}
+            <div class="invalid-feedback">Please provide a valid value.</div>
+          {% endif %}
+        </div>
+      </div>
+
       <div class="mb-3">
         <label class="form-label">
           {{ form.status.label }}

@@ -1,0 +1,418 @@
+{% extends "base.html" %}
+{% block title %}OpenAI usage{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">OpenAI API usage</h1>
+
+<div class="alert alert-secondary small mb-4">
+  <strong>Фактические токены (API):</strong> колонки <em>prompt / completion / total</em> — из ответа OpenAI (<code>usage</code>), это биллинговая база.<br>
+  <strong>Разбивка чата (estimated):</strong> поля <em>est_*</em> — оценка через <strong>tiktoken</strong> по тексту частей сообщения
+  (см. <code>contacts/ai/token_estimate.py</code>). Сумма частей обычно <strong>не равна</strong> <code>prompt_tokens</code> API:
+  у Chat Completions добавляются служебные токены ролей и формата — разницу можно считать «overhead API».<br>
+  <strong>RAG retrieval</strong> (SQL, pgvector, FTS) к OpenAI не обращается и здесь не учитывается; в «RAG context» попадают только токены <strong>текста выгрузки</strong>, вставленного в user-сообщение.
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted small">Всего запросов к API</div>
+        <div class="fs-4">{{ overall.requests }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted small">Входные токены (API, всего)</div>
+        <div class="fs-4">{{ overall.prompt_tokens }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted small">Выходные токены (API)</div>
+        <div class="fs-4">{{ overall.completion_tokens }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted small">Всего токенов (API)</div>
+        <div class="fs-4">{{ overall.total_tokens }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2 class="h5 mb-3">Сегодня (UTC {{ today_date }})</h2>
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card border-primary h-100">
+      <div class="card-body">
+        <div class="text-muted small">Запросов</div>
+        <div class="fs-5">{{ today_stats.requests }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted small">Prompt (API)</div>
+        <div class="fs-5">{{ today_stats.prompt_tokens }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted small">Completion (API)</div>
+        <div class="fs-5">{{ today_stats.completion_tokens }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted small">Всего (API)</div>
+        <div class="fs-5">{{ today_stats.total_tokens }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2 class="h5 mb-2">Средние токены на один запрос (API)</h2>
+<div class="table-responsive mb-4">
+  <table class="table table-sm w-auto">
+    <thead><tr><th>Группа</th><th class="text-end">avg prompt</th><th class="text-end">avg completion</th><th class="text-end">avg total</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Все операции</td>
+        <td class="text-end">{{ avg_all.avg_prompt|floatformat:1 }}</td>
+        <td class="text-end">{{ avg_all.avg_completion|floatformat:1 }}</td>
+        <td class="text-end">{{ avg_all.avg_total|floatformat:1 }}</td>
+      </tr>
+      <tr>
+        <td>Чат (chat + stream)</td>
+        <td class="text-end">{{ avg_chat.avg_prompt|floatformat:1 }}</td>
+        <td class="text-end">{{ avg_chat.avg_completion|floatformat:1 }}</td>
+        <td class="text-end">{{ avg_chat.avg_total|floatformat:1 }}</td>
+      </tr>
+      <tr>
+        <td>Embeddings</td>
+        <td class="text-end">{{ avg_emb.avg_prompt|floatformat:1 }}</td>
+        <td class="text-end">{{ avg_emb.avg_completion|floatformat:1 }}</td>
+        <td class="text-end">{{ avg_emb.avg_total|floatformat:1 }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h2 class="h5 mb-2">Расход по операциям (API)</h2>
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="text-muted small mb-1">Всё время</div>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped">
+        <thead>
+          <tr><th>Операция</th><th class="text-end">Запросов</th><th class="text-end">Prompt</th><th class="text-end">Completion</th><th class="text-end">Всего</th></tr>
+        </thead>
+        <tbody>
+          {% for row in by_operation_all %}
+            <tr>
+              <td>{{ row.operation }}</td>
+              <td class="text-end">{{ row.requests }}</td>
+              <td class="text-end">{{ row.prompt_tokens|default:0 }}</td>
+              <td class="text-end">{{ row.completion_tokens|default:0 }}</td>
+              <td class="text-end">{{ row.total_tokens|default:0 }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted">Нет данных</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="text-muted small mb-1">Сегодня</div>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped">
+        <thead>
+          <tr><th>Операция</th><th class="text-end">Запросов</th><th class="text-end">Prompt</th><th class="text-end">Completion</th><th class="text-end">Всего</th></tr>
+        </thead>
+        <tbody>
+          {% for row in by_operation_today %}
+            <tr>
+              <td>{{ row.operation }}</td>
+              <td class="text-end">{{ row.requests }}</td>
+              <td class="text-end">{{ row.prompt_tokens|default:0 }}</td>
+              <td class="text-end">{{ row.completion_tokens|default:0 }}</td>
+              <td class="text-end">{{ row.total_tokens|default:0 }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted">Нет данных</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<h2 class="h5 mb-2">Чат: estimated по частям промпта (tiktoken)</h2>
+<p class="text-muted small">
+  Слева — сумма по всем записям <strong>chat</strong> / <strong>chat_stream</strong> с полями <em>est_*</em>;
+  справа — значения у <strong>последнего</strong> такого запроса (по времени записи), без суммирования за день.
+</p>
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="text-muted small mb-1">Всё время</div>
+    <table class="table table-sm">
+      <tbody>
+        <tr><td>System (persona)</td><td class="text-end">{{ est_chat_overall.est_system_persona }}</td></tr>
+        <tr><td>System (RAG rules)</td><td class="text-end">{{ est_chat_overall.est_system_rag_rules }}</td></tr>
+        <tr><td>История чата (Redis)</td><td class="text-end">{{ est_chat_overall.est_history }}</td></tr>
+        <tr><td>RAG context (текст выгрузки в user)</td><td class="text-end">{{ est_chat_overall.est_rag }}</td></tr>
+        <tr><td>User envelope (префикс + инструкции вокруг RAG)</td><td class="text-end">{{ est_chat_overall.est_envelope }}</td></tr>
+        <tr><td>User message (сырой вопрос)</td><td class="text-end">{{ est_chat_overall.est_user_msg }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="col-lg-6">
+    <div class="text-muted small mb-1">Последний запрос</div>
+    {% if est_chat_last_at %}
+      <div class="text-muted small mb-2">{{ est_chat_last_at|date:"Y-m-d H:i:s" }} (серверное время)</div>
+    {% else %}
+      <div class="text-muted small mb-2">Записей чата пока нет</div>
+    {% endif %}
+    <table class="table table-sm">
+      <tbody>
+        <tr><td>System (persona)</td><td class="text-end">{{ est_chat_last.est_system_persona }}</td></tr>
+        <tr><td>System (RAG rules)</td><td class="text-end">{{ est_chat_last.est_system_rag_rules }}</td></tr>
+        <tr><td>История чата</td><td class="text-end">{{ est_chat_last.est_history }}</td></tr>
+        <tr><td>RAG context</td><td class="text-end">{{ est_chat_last.est_rag }}</td></tr>
+        <tr><td>User envelope</td><td class="text-end">{{ est_chat_last.est_envelope }}</td></tr>
+        <tr><td>User message</td><td class="text-end">{{ est_chat_last.est_user_msg }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h2 class="h5 mb-2">Embeddings: по типу вызова (ingestion vs query)</h2>
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="text-muted small mb-1">Всё время</div>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped">
+        <thead>
+          <tr>
+            <th>Тип</th>
+            <th class="text-end">Запросов</th>
+            <th class="text-end">Prompt (API)</th>
+            <th class="text-end">Вход est (tiktoken)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in embedding_by_kind_all %}
+            <tr>
+              <td>{{ row.embedding_kind }}</td>
+              <td class="text-end">{{ row.requests }}</td>
+              <td class="text-end">{{ row.prompt_tokens|default:0 }}</td>
+              <td class="text-end">{{ row.est_input }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-muted">Нет записей с embedding_kind</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="text-muted small mb-1">Сегодня</div>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped">
+        <thead>
+          <tr>
+            <th>Тип</th>
+            <th class="text-end">Запросов</th>
+            <th class="text-end">Prompt (API)</th>
+            <th class="text-end">Вход est (tiktoken)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in embedding_by_kind_today %}
+            <tr>
+              <td>{{ row.embedding_kind }}</td>
+              <td class="text-end">{{ row.requests }}</td>
+              <td class="text-end">{{ row.prompt_tokens|default:0 }}</td>
+              <td class="text-end">{{ row.est_input }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-muted">Нет данных за сегодня</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <h2 class="h5 mb-2">По моделям (всё время)</h2>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped">
+        <thead>
+          <tr>
+            <th>Модель</th>
+            <th class="text-end">Запросов</th>
+            <th class="text-end">Prompt</th>
+            <th class="text-end">Completion</th>
+            <th class="text-end">Всего</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in by_model_all %}
+            <tr>
+              <td><code>{{ row.model }}</code></td>
+              <td class="text-end">{{ row.requests }}</td>
+              <td class="text-end">{{ row.prompt_tokens|default:0 }}</td>
+              <td class="text-end">{{ row.completion_tokens|default:0 }}</td>
+              <td class="text-end">{{ row.total_tokens|default:0 }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted">Пока нет данных</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <h2 class="h5 mb-2">По моделям (сегодня)</h2>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped">
+        <thead>
+          <tr>
+            <th>Модель</th>
+            <th class="text-end">Запросов</th>
+            <th class="text-end">Prompt</th>
+            <th class="text-end">Completion</th>
+            <th class="text-end">Всего</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in by_model_today %}
+            <tr>
+              <td><code>{{ row.model }}</code></td>
+              <td class="text-end">{{ row.requests }}</td>
+              <td class="text-end">{{ row.prompt_tokens|default:0 }}</td>
+              <td class="text-end">{{ row.completion_tokens|default:0 }}</td>
+              <td class="text-end">{{ row.total_tokens|default:0 }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted">Сегодня записей нет</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<h2 class="h5 mb-2">Топ запросов по total (API)</h2>
+<div class="table-responsive mb-4">
+  <table class="table table-sm table-striped">
+    <thead>
+      <tr>
+        <th>Время (UTC)</th>
+        <th>Операция</th>
+        <th>Модель</th>
+        <th>Emb. kind</th>
+        <th class="text-end">Prompt</th>
+        <th class="text-end">Compl.</th>
+        <th class="text-end">Total</th>
+        <th class="text-end">Σ est чат</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in top_expensive %}
+        <tr>
+          <td class="text-nowrap small">{{ r.created_at|date:"Y-m-d H:i:s" }}</td>
+          <td>{{ r.get_operation_display }}</td>
+          <td><code class="small">{{ r.model }}</code></td>
+          <td class="small">{% if r.embedding_kind %}{{ r.get_embedding_kind_display }}{% else %}—{% endif %}</td>
+          <td class="text-end">{{ r.prompt_tokens }}</td>
+          <td class="text-end">{{ r.completion_tokens }}</td>
+          <td class="text-end"><strong>{{ r.total_tokens }}</strong></td>
+          <td class="text-end text-muted small">
+            {% if r.estimated_chat_content_sum != None %}{{ r.estimated_chat_content_sum }}{% else %}—{% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="text-muted">Нет данных</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="h5 mb-2">Последние запросы + детальная разбивка (estimated для чата)</h2>
+<div class="table-responsive">
+  <table class="table table-sm table-hover align-middle">
+    <thead>
+      <tr>
+        <th>Время</th>
+        <th>Оп.</th>
+        <th>Модель</th>
+        <th class="text-end">P API</th>
+        <th class="text-end">C API</th>
+        <th class="text-end">T API</th>
+        <th class="text-end" title="Сумма est частей чата">Σest</th>
+        <th class="text-end" title="prompt API − Σest (чат)">Δ</th>
+        <th class="small">sys1</th>
+        <th class="small">sys2</th>
+        <th class="small">hist</th>
+        <th class="small">rag</th>
+        <th class="small">env</th>
+        <th class="small">user</th>
+        <th class="small">emb_in</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in recent %}
+        <tr>
+          <td class="text-nowrap small">{{ r.created_at|date:"m-d H:i:s" }}</td>
+          <td class="small">{{ r.operation }}</td>
+          <td><code class="small">{{ r.model|truncatechars:18 }}</code></td>
+          <td class="text-end">{{ r.prompt_tokens }}</td>
+          <td class="text-end">{{ r.completion_tokens }}</td>
+          <td class="text-end">{{ r.total_tokens }}</td>
+          <td class="text-end">
+            {% if r.estimated_chat_content_sum != None %}{{ r.estimated_chat_content_sum }}{% else %}—{% endif %}
+          </td>
+          <td class="text-end small text-muted">
+            {% if r.prompt_tokens_minus_estimated_chat_sum != None %}
+              {{ r.prompt_tokens_minus_estimated_chat_sum }}
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td class="small text-muted">{{ r.est_tokens_system_persona|default:"—" }}</td>
+          <td class="small text-muted">{{ r.est_tokens_system_rag_rules|default:"—" }}</td>
+          <td class="small text-muted">{{ r.est_tokens_history|default:"—" }}</td>
+          <td class="small text-muted">{{ r.est_tokens_rag_context|default:"—" }}</td>
+          <td class="small text-muted">{{ r.est_tokens_user_envelope|default:"—" }}</td>
+          <td class="small text-muted">{{ r.est_tokens_user_message|default:"—" }}</td>
+          <td class="small text-muted">{{ r.est_tokens_embedding_input|default:"—" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="15" class="text-muted">Пока нет вызовов</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="text-muted small">
+  Колонки: <strong>sys1/sys2</strong> — два system из <code>prompts.py</code>; <strong>hist</strong> — прошлые реплики из Redis в этом запросе;
+  <strong>rag</strong> — только текст <code>format_rag_block</code> внутри user; <strong>env</strong> — фиксированные префикс/суффикс вокруг блока RAG и вопроса;
+  <strong>user</strong> — сырое сообщение пользователя; <strong>emb_in</strong> — оценка входа embeddings (ingestion/query).
+  <strong>Δ</strong> = <code>prompt_tokens (API) − Σest</code> для чата (overhead служебных токенов Chat Completions).
+</p>
+{% endblock %}

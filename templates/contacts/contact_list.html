@@ -7,7 +7,7 @@
   <form class="d-flex gap-2" method="get" action="/">
     <div>
       <label class="form-label mb-1">Search</label>
-      <input class="form-control" name="q" value="{{ search_query }}" placeholder="Name, email, phone, city">
+      <input class="form-control" name="q" value="{{ search_query }}" placeholder="Name, email, phone, city, job, seniority">
     </div>
     <div>
       <label class="form-label mb-1">Sort</label>
@@ -30,6 +30,8 @@
         <th>Phone</th>
         <th>Email</th>
         <th>City</th>
+        <th>Job</th>
+        <th>Seniority</th>
         <th>Status</th>
         <th>Created</th>
         <th>Weather</th>
@@ -43,6 +45,8 @@
           <td>{{ contact.phone_number }}</td>
           <td>{{ contact.email }}</td>
           <td>{{ contact.city }}</td>
+          <td>{{ contact.job }}</td>
+          <td>{{ contact.seniority }}</td>
           <td>{{ contact.status.name }}</td>
           <td>{{ contact.created_at|date:"Y-m-d H:i" }}</td>
           <td>
@@ -88,7 +92,7 @@
         </tr>
       {% empty %}
         <tr>
-          <td colspan="8" class="text-center text-muted py-4">No contacts</td>
+          <td colspan="10" class="text-center text-muted py-4">No contacts</td>
         </tr>
       {% endfor %}
     </tbody>

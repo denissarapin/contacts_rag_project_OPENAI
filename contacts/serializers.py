@@ -13,7 +13,18 @@ class ContactSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Contact
-        fields = ["id", "first_name", "last_name", "city", "status", "created_at", "phone_number", "email"]
+        fields = [
+            "id",
+            "first_name",
+            "last_name",
+            "city",
+            "job",
+            "seniority",
+            "status",
+            "created_at",
+            "phone_number",
+            "email",
+        ]
         read_only_fields = ["id", "created_at"]
     
     def validate(self, data):

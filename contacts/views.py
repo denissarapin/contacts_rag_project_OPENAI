@@ -1,15 +1,19 @@
 import csv
 import io
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError
-from django.db.models import Q
+from django.db.models import Avg, Count, IntegerField, Q, Sum, Value
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
-
+from django.http import HttpResponse
 from .forms import ContactForm, CsvImportForm
-from .models import Contact, ContactStatus
-from .services import get_current_weather_for_city
+from .models import Contact, ContactStatus, OpenAIUsageRecord
+from .services import peek_cached_weather_for_city, weather_cache_has_entry
+from .tasks import prefetch_weather_cities
 
 STATUS_NAME_MAPPING = {
     "nowy": "new",
@@ -17,8 +21,11 @@ STATUS_NAME_MAPPING = {
     "w trakcie": "in progress",
     "nieaktualny": "outdated",
 }
+JOB_SEQUENCE = [choice[0] for choice in Contact.Job.choices]
+SENIORITY_SEQUENCE = [choice[0] for choice in Contact.Seniority.choices]
 
 
+@login_required
 def contact_list(request):
     search_query = (request.GET.get("q") or "").strip()
     sort_key = (request.GET.get("sort") or "last_name").strip()
@@ -32,6 +39,8 @@ def contact_list(request):
             | Q(email__icontains=search_query)
             | Q(phone_number__icontains=search_query)
             | Q(city__icontains=search_query)
+            | Q(job__icontains=search_query)
+            | Q(seniority__icontains=search_query)
         )
 
     if sort_key == "created_at":
@@ -40,9 +49,13 @@ def contact_list(request):
         contacts_qs = contacts_qs.order_by("last_name", "first_name")
 
     city_names = list({c.city.strip() for c in contacts_qs if c.city and c.city.strip()})
-    weather_by_city = {}
-    for city in city_names:
-        weather_by_city[city] = get_current_weather_for_city(city)
+    missing_weather = [c for c in city_names if not weather_cache_has_entry(c)]
+    if missing_weather:
+        prefetch_weather_cities.delay(missing_weather)
+
+    weather_by_city = {
+        city: peek_cached_weather_for_city(city) for city in city_names
+    }
 
     context = {
         "contacts": contacts_qs,
@@ -53,6 +66,7 @@ def contact_list(request):
     return render(request, "contacts/contact_list.html", context)
 
 
+@login_required
 @require_http_methods(["GET", "POST"])
 def contact_create(request):
     if request.method == "POST":
@@ -66,6 +80,7 @@ def contact_create(request):
     return render(request, "contacts/contact_form.html", {"form": form, "title": "Add contact"})
 
 
+@login_required
 @require_http_methods(["GET", "POST"])
 def contact_update(request, contact_id: int):
     contact = get_object_or_404(Contact, id=contact_id)
@@ -80,6 +95,7 @@ def contact_update(request, contact_id: int):
     return render(request, "contacts/contact_form.html", {"form": form, "title": "Edit contact"})
 
 
+@login_required
 @require_http_methods(["POST"])
 def contact_delete(request, contact_id: int):
     contact = get_object_or_404(Contact, id=contact_id)
@@ -88,6 +104,7 @@ def contact_delete(request, contact_id: int):
     return redirect("contacts:contact_list")
 
 
+@login_required
 @require_http_methods(["GET", "POST"])
 def import_contacts(request):
     if request.method == "POST":
@@ -114,6 +131,8 @@ def import_contacts(request):
                 email = (row.get("email") or "").strip()
                 city = (row.get("city") or "").strip()
                 status_name = (row.get("status") or "").strip()
+                job_name = (row.get("job") or "").strip()
+                seniority_name = (row.get("seniority") or "").strip()
 
                 if not (first_name and last_name and phone_number and email and city):
                     skipped_count += 1
@@ -124,6 +143,14 @@ def import_contacts(request):
                     normalized_status_name = STATUS_NAME_MAPPING.get(status_name.lower(), status_name)
                     status, _ = ContactStatus.objects.get_or_create(name=normalized_status_name)
 
+                row_idx = created_count + skipped_count
+                chosen_job = job_name if job_name in JOB_SEQUENCE else JOB_SEQUENCE[row_idx % len(JOB_SEQUENCE)]
+                chosen_seniority = (
+                    seniority_name
+                    if seniority_name in SENIORITY_SEQUENCE
+                    else SENIORITY_SEQUENCE[row_idx % len(SENIORITY_SEQUENCE)]
+                )
+
                 try:
                     Contact.objects.create(
                         first_name=first_name,
@@ -131,6 +158,8 @@ def import_contacts(request):
                         phone_number=phone_number,
                         email=email,
                         city=city,
+                        job=chosen_job,
+                        seniority=chosen_seniority,
                         status=status,
                     )
                     created_count += 1
@@ -144,3 +173,202 @@ def import_contacts(request):
 
     return render(request, "contacts/import_contacts.html", {"form": form})
 
+
+def _usage_aggregate(queryset):
+    return queryset.aggregate(
+        prompt_tokens=Coalesce(Sum("prompt_tokens"), Value(0), output_field=IntegerField()),
+        completion_tokens=Coalesce(Sum("completion_tokens"), Value(0), output_field=IntegerField()),
+        total_tokens=Coalesce(Sum("total_tokens"), Value(0), output_field=IntegerField()),
+        requests=Count("id"),
+    )
+
+
+def _chat_ops_q() -> Q:
+    return Q(
+        operation__in=[
+            OpenAIUsageRecord.Operation.CHAT,
+            OpenAIUsageRecord.Operation.CHAT_STREAM,
+        ]
+    )
+
+
+def _est_chat_aggregate(queryset):
+    q = queryset.filter(_chat_ops_q())
+    return q.aggregate(
+        est_system_persona=Coalesce(
+            Sum("est_tokens_system_persona"), Value(0), output_field=IntegerField()
+        ),
+        est_system_rag_rules=Coalesce(
+            Sum("est_tokens_system_rag_rules"), Value(0), output_field=IntegerField()
+        ),
+        est_history=Coalesce(Sum("est_tokens_history"), Value(0), output_field=IntegerField()),
+        est_rag=Coalesce(Sum("est_tokens_rag_context"), Value(0), output_field=IntegerField()),
+        est_envelope=Coalesce(
+            Sum("est_tokens_user_envelope"), Value(0), output_field=IntegerField()
+        ),
+        est_user_msg=Coalesce(
+            Sum("est_tokens_user_message"), Value(0), output_field=IntegerField()
+        ),
+    )
+
+
+def _est_chat_last_request(base_qs):
+    empty = {
+        "est_system_persona": 0,
+        "est_system_rag_rules": 0,
+        "est_history": 0,
+        "est_rag": 0,
+        "est_envelope": 0,
+        "est_user_msg": 0,
+    }
+    rec = (
+        base_qs.filter(_chat_ops_q())
+        .order_by("-created_at", "-id")
+        .first()
+    )
+    if rec is None:
+        return empty, None
+
+    def nz(v):
+        return int(v) if v is not None else 0
+
+    return (
+        {
+            "est_system_persona": nz(rec.est_tokens_system_persona),
+            "est_system_rag_rules": nz(rec.est_tokens_system_rag_rules),
+            "est_history": nz(rec.est_tokens_history),
+            "est_rag": nz(rec.est_tokens_rag_context),
+            "est_envelope": nz(rec.est_tokens_user_envelope),
+            "est_user_msg": nz(rec.est_tokens_user_message),
+        },
+        rec.created_at,
+    )
+
+
+@login_required
+@require_http_methods(["GET"])
+def openai_statistics(request):
+    base = OpenAIUsageRecord.objects.all()
+    today = timezone.now().date()
+    today_qs = base.filter(created_at__date=today)
+
+    overall = _usage_aggregate(base)
+    today_stats = _usage_aggregate(today_qs)
+
+    by_model_all = (
+        base.values("model")
+        .annotate(
+            prompt_tokens=Sum("prompt_tokens"),
+            completion_tokens=Sum("completion_tokens"),
+            total_tokens=Sum("total_tokens"),
+            requests=Count("id"),
+        )
+        .order_by("-total_tokens")
+    )
+    by_model_today = (
+        today_qs.values("model")
+        .annotate(
+            prompt_tokens=Sum("prompt_tokens"),
+            completion_tokens=Sum("completion_tokens"),
+            total_tokens=Sum("total_tokens"),
+            requests=Count("id"),
+        )
+        .order_by("-total_tokens")
+    )
+
+    by_operation_all = (
+        base.values("operation")
+        .annotate(
+            prompt_tokens=Sum("prompt_tokens"),
+            completion_tokens=Sum("completion_tokens"),
+            total_tokens=Sum("total_tokens"),
+            requests=Count("id"),
+        )
+        .order_by("-total_tokens")
+    )
+    by_operation_today = (
+        today_qs.values("operation")
+        .annotate(
+            prompt_tokens=Sum("prompt_tokens"),
+            completion_tokens=Sum("completion_tokens"),
+            total_tokens=Sum("total_tokens"),
+            requests=Count("id"),
+        )
+        .order_by("-total_tokens")
+    )
+
+    emb_qs = base.filter(operation=OpenAIUsageRecord.Operation.EMBEDDING)
+    embedding_by_kind_all = (
+        emb_qs.exclude(embedding_kind__isnull=True)
+        .values("embedding_kind")
+        .annotate(
+            requests=Count("id"),
+            prompt_tokens=Sum("prompt_tokens"),
+            est_input=Coalesce(
+                Sum("est_tokens_embedding_input"), Value(0), output_field=IntegerField()
+            ),
+        )
+        .order_by("-prompt_tokens")
+    )
+    embedding_by_kind_today = (
+        today_qs.filter(operation=OpenAIUsageRecord.Operation.EMBEDDING)
+        .exclude(embedding_kind__isnull=True)
+        .values("embedding_kind")
+        .annotate(
+            requests=Count("id"),
+            prompt_tokens=Sum("prompt_tokens"),
+            est_input=Coalesce(
+                Sum("est_tokens_embedding_input"), Value(0), output_field=IntegerField()
+            ),
+        )
+        .order_by("-prompt_tokens")
+    )
+
+    est_chat_overall = _est_chat_aggregate(base)
+    est_chat_last, est_chat_last_at = _est_chat_last_request(base)
+
+    chat_qs = base.filter(_chat_ops_q())
+    avg_chat = chat_qs.aggregate(
+        avg_prompt=Avg("prompt_tokens"),
+        avg_completion=Avg("completion_tokens"),
+        avg_total=Avg("total_tokens"),
+    )
+    avg_emb = emb_qs.aggregate(
+        avg_prompt=Avg("prompt_tokens"),
+        avg_completion=Avg("completion_tokens"),
+        avg_total=Avg("total_tokens"),
+    )
+    avg_all = base.aggregate(
+        avg_prompt=Avg("prompt_tokens"),
+        avg_completion=Avg("completion_tokens"),
+        avg_total=Avg("total_tokens"),
+    )
+
+    top_expensive = list(base.order_by("-total_tokens")[:25])
+    recent = list(base[:50])
+
+    context = {
+        "overall": overall,
+        "today_stats": today_stats,
+        "today_date": today,
+        "by_model_all": list(by_model_all),
+        "by_model_today": list(by_model_today),
+        "by_operation_all": list(by_operation_all),
+        "by_operation_today": list(by_operation_today),
+        "embedding_by_kind_all": list(embedding_by_kind_all),
+        "embedding_by_kind_today": list(embedding_by_kind_today),
+        "est_chat_overall": est_chat_overall,
+        "est_chat_last": est_chat_last,
+        "est_chat_last_at": est_chat_last_at,
+        "avg_all": avg_all,
+        "avg_chat": avg_chat,
+        "avg_emb": avg_emb,
+        "top_expensive": top_expensive,
+        "recent": recent,
+    }
+    return render(request, "contacts/openai_statistics.html", context)
+
+
+@login_required
+def new_page(request):
+    return HttpResponse("Hello, this is my new page")
