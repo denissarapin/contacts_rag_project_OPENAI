@@ -159,16 +159,16 @@ celery -A config beat -l info
 
 ## Management Commands
 
-- Check canonical consistency (fails on unknown status/job/seniority values):
-
-```bash
-python manage.py check_canonical_contacts
-```
-
 - Backfill contact embeddings:
 
 ```bash
 python manage.py backfill_contact_embeddings
+```
+
+- Normalize legacy Polish statuses to canonical English values:
+
+```bash
+python manage.py normalize_statuses
 ```
 
 ## Testing
@@ -184,59 +184,6 @@ With Docker:
 ```bash
 docker compose exec web python manage.py test
 ```
-
-## RAG Quality Evaluation (RAGAS)
-
-This project includes a real-pipeline RAG evaluation command:
-
-```bash
-python manage.py evaluate_rag_quality --seed-fixture
-```
-
-What it does:
-- runs your real retrieval and generation pipeline (`resolve_entity_aware_rag` + `get_ai_reply`)
-- stores per-case artifacts:
-  - `question`
-  - `retrieved_contexts`
-  - `answer`
-  - `ground_truth`
-- computes RAGAS metrics:
-  - `context_recall`
-  - `context_precision`
-  - `faithfulness`
-  - `answer_relevancy`
-
-Default dataset:
-- `contacts/evaluation/ragas_cases.json`
-
-Output directory (timestamped):
-- `reports/ragas/<timestamp>/`
-
-Useful options:
-
-```bash
-# Compare retrieval quality with and without hybrid search
-python manage.py evaluate_rag_quality --seed-fixture --compare-hybrid
-
-# Run a custom dataset
-python manage.py evaluate_rag_quality --dataset path/to/your_cases.json
-```
-
-Dataset format (JSON array):
-
-```json
-[
-  {
-    "id": "case_1",
-    "question": "Who lives in Warsaw?",
-    "ground_truth": "Jan Dudek and Piotr Nowak live in Warsaw.",
-    "conversation_id": "conv_1",
-    "turn": 1
-  }
-]
-```
-
-`ground_truth` is mandatory for retrieval metrics (`context_recall` and `context_precision`).
 
 ## English Canonical Mode
 
@@ -255,14 +202,14 @@ Migration/rollout checklist:
    ```bash
    python manage.py migrate
    ```
-3. Verify canonical consistency:
+3. Normalize legacy Polish statuses (if present):
    ```bash
-   python manage.py check_canonical_contacts
+   python manage.py normalize_statuses
    ```
-4. Run tests and RAG quality baseline:
+4. Run tests and optionally reindex missing embeddings:
    ```bash
    python manage.py test
-   python manage.py evaluate_rag_quality --seed-fixture --compare-hybrid
+   python manage.py backfill_contact_embeddings --missing-only
    ```
 5. Rollback strategy:
    - restore DB from backup snapshot if canonical migration validation fails.
