@@ -1,6 +1,0 @@
-first_name,last_name,phone_number,email,city,job,seniority,status
-John,Doe,+48111111111,john.doe@example.com,Warsaw,backend developer,senior,new
-Anna,Smith,+48111111112,anna.smith@example.com,Gdansk,frontend developer,middle,in progress
-Peter,Brown,+48111111113,peter.brown@example.com,Krakow,devops engineer,junior,lost
-Maria,Wilson,+48111111114,maria.wilson@example.com,Poznan,data scientist,middle,outdated
-Alex,Taylor,+48111111115,alex.taylor@example.com,New York,cloud engineer,senior,new

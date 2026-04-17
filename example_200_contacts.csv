@@ -1,0 +1,201 @@
+first_name,last_name,phone_number,email,city,job,seniority,status
+Laura,Czarnecki,+48065441371,laura.czarnecki8748@inbox.com,Bialystok,System Administrator,junior,in progress
+Katarzyna,Gorski,+48906540405,katarzyna.gorski9234@outlook.com,Lublin,Backend Developer,middle,lost
+Magda,Chmielewski,+48726858506,magda.chmielewski3999@gmail.com,Katowice,Cloud Engineer,senior,lost
+Filip,Witkowski,+48473647638,filip.witkowski4634@mail.com,Poznan,System Administrator,junior,outdated
+Mateusz,Kwiatkowski,+48889636674,mateusz.kwiatkowski7948@company.com,Lodz,Frontend Developer,middle,outdated
+Katarzyna,Chmielewski,+48780791435,katarzyna.chmielewski@gmail.com,Poznan,UI/UX Designer,middle,lost
+Karolina,Kowalski,+48905942192,karolina.kowalski6840@proton.me,Bialystok,Network Engineer,senior,outdated
+Katarzyna,Kaminski,+48366311938,katarzyna.kaminski5640@gmail.com,Lodz,DevOps Engineer,senior,lost
+Szymon,Wozniak,+48087716979,szymon.wozniak2423@gmail.com,Radom,System Administrator,middle,lost
+Bartosz,Jakubowski,+48125776317,bartosz.jakubowski5723@company.com,Krakow,UI/UX Designer,junior,outdated
+Grzegorz,Wieczorek,+48923236597,grzegorz.wieczorek3071@gmail.com,Katowice,Network Engineer,middle,lost
+Tomasz,Wozniak,+48712690784,tomasz.wozniak9369@proton.me,Czestochowa,Cybersecurity Engineer,junior,in progress
+Damian,Czarnecki,+48829322393,damian.czarnecki5047@gmail.com,Krakow,Database Administrator,senior,in progress
+Monika,Lis,+48758772182,monika.lis383@company.com,Lodz,Backend Developer,junior,in progress
+Daria,Jankowski,+48253689900,daria.jankowski@inbox.com,Bialystok,Cloud Engineer,junior,outdated
+Agnieszka,Kozlowski,+48801496925,agnieszka.kozlowski@mail.com,Lublin,Data Scientist,middle,lost
+Sebastian,Zalewski,+48929274533,sebastian.zalewski5459@outlook.com,Katowice,UI/UX Designer,senior,outdated
+Sebastian,Pietrzak,+48370686072,sebastian.pietrzak2241@gmail.com,Bydgoszcz,Full Stack Developer,senior,in progress
+Tomasz,Wojcik,+48443203193,tomasz.wojcik@inbox.com,Gdansk,Cloud Engineer,senior,new
+Kamil,Stepniewski,+48389289009,kamil.stepniewski@mail.com,Szczecin,System Administrator,middle,new
+Emilia,Szymanski,+48258830190,emilia.szymanski6866@gmail.com,Bialystok,Data Engineer,senior,new
+Jan,Wojcik,+48621669817,jan.wojcik1403@gmail.com,Wroclaw,Backend Developer,senior,outdated
+Grzegorz,Malinowski,+48248173975,grzegorz.malinowski9614@mail.com,Bydgoszcz,DevOps Engineer,middle,new
+Magda,Gorski,+48386251062,magda.gorski@proton.me,Katowice,Data Scientist,middle,new
+Ewa,Kaminski,+48925376349,ewa.kaminski1557@inbox.com,Wroclaw,Cybersecurity Engineer,middle,in progress
+Marek,Wozniak,+48667043909,marek.wozniak@inbox.com,Szczecin,Network Engineer,junior,in progress
+Adam,Krupa,+48795435962,adam.krupa832@outlook.com,Lublin,Cloud Engineer,junior,outdated
+Jakub,Zielinski,+48374987716,jakub.zielinski8229@inbox.com,Lodz,System Administrator,middle,outdated
+Natalia,Grabowski,+48668061767,natalia.grabowski5593@inbox.com,Poznan,Frontend Developer,middle,in progress
+Hanna,Krawczyk,+48082942497,hanna.krawczyk5808@company.com,Poznan,System Administrator,middle,new
+Ewa,Grabowski,+48526681131,ewa.grabowski@inbox.com,Wroclaw,Mobile App Developer,senior,outdated
+Iwona,Zielinski,+48996378623,iwona.zielinski8484@company.com,Warsaw,DevOps Engineer,junior,in progress
+Karolina,Witkowski,+48924955893,karolina.witkowski@inbox.com,Czestochowa,Backend Developer,senior,lost
+Iwona,Wasilewski,+48920049431,iwona.wasilewski@mail.com,Lublin,UI/UX Designer,junior,in progress
+Gabriela,Gorski,+48785257290,gabriela.gorski5483@inbox.com,Gdansk,Cloud Engineer,junior,lost
+Natalia,Sadowski,+48067979109,natalia.sadowski6257@proton.me,Czestochowa,Cloud Engineer,junior,lost
+Ewa,Wieczorek,+48032737094,ewa.wieczorek2598@gmail.com,Bydgoszcz,System Administrator,senior,new
+Damian,Baran,+48402346916,damian.baran@outlook.com,Szczecin,DevOps Engineer,middle,new
+Pawel,Witkowski,+48544032334,pawel.witkowski9614@inbox.com,Katowice,Mobile App Developer,senior,lost
+Jakub,Wasilewski,+48769912481,jakub.wasilewski8246@company.com,Warsaw,QA Automation Engineer,junior,new
+Wiktor,Krupa,+48419279111,wiktor.krupa6924@inbox.com,Radom,Mobile App Developer,senior,outdated
+Iwona,Wojciechowski,+48871920580,iwona.wojciechowski@outlook.com,Szczecin,UI/UX Designer,senior,lost
+Krzysztof,Krupa,+48628276217,krzysztof.krupa@mail.com,Gdynia,Cloud Engineer,senior,new
+Piotr,Lewandowski,+48142157061,piotr.lewandowski@proton.me,Bydgoszcz,Database Administrator,middle,lost
+Agnieszka,Piotrowski,+48337873685,agnieszka.piotrowski526@company.com,Szczecin,Data Scientist,middle,lost
+Agnieszka,Jablonski,+48402869014,agnieszka.jablonski@proton.me,Gdansk,DevOps Engineer,middle,new
+Filip,Zalewski,+48492066732,filip.zalewski6064@mail.com,Gdansk,Frontend Developer,junior,new
+Adrian,Jablonski,+48130562951,adrian.jablonski709@company.com,Poznan,Full Stack Developer,junior,lost
+Piotr,Jablonski,+48530561065,piotr.jablonski5267@company.com,Sosnowiec,System Administrator,middle,in progress
+Iwona,Piotrowski,+48587389451,iwona.piotrowski@mail.com,Krakow,System Administrator,junior,in progress
+Robert,Krawczyk,+48122372039,robert.krawczyk370@proton.me,Gdansk,Machine Learning Engineer,junior,in progress
+Piotr,Wojcik,+48824185192,piotr.wojcik4234@outlook.com,Poznan,DevOps Engineer,middle,new
+Damian,Dabrowski,+48670003420,damian.dabrowski7248@outlook.com,Wroclaw,QA Automation Engineer,senior,outdated
+Natalia,Kaczmarek,+48664602016,natalia.kaczmarek4776@proton.me,Szczecin,UI/UX Designer,junior,new
+Monika,Kozlowski,+48924375170,monika.kozlowski@inbox.com,Czestochowa,Database Administrator,junior,in progress
+Gabriela,Krawczyk,+48880603059,gabriela.krawczyk@gmail.com,Wroclaw,Cybersecurity Engineer,senior,lost
+Szymon,Witkowski,+48915012497,szymon.witkowski@outlook.com,Szczecin,DevOps Engineer,middle,lost
+Dominik,Dabrowski,+48835722581,dominik.dabrowski469@company.com,Lublin,Full Stack Developer,junior,in progress
+Bartosz,Kowalczyk,+48716732991,bartosz.kowalczyk4962@gmail.com,Wroclaw,Machine Learning Engineer,middle,outdated
+Marek,Michalski,+48971099029,marek.michalski9784@gmail.com,Poznan,DevOps Engineer,middle,in progress
+Wiktor,Szymanski,+48573799730,wiktor.szymanski1676@proton.me,Gdansk,Backend Developer,middle,in progress
+Ola,Wisniewski,+48922689159,ola.wisniewski6421@company.com,Krakow,Cloud Engineer,junior,outdated
+Krzysztof,Czarnecki,+48810456807,krzysztof.czarnecki@proton.me,Krakow,Backend Developer,junior,in progress
+Patryk,Kowalski,+48044671544,patryk.kowalski9229@mail.com,Szczecin,Full Stack Developer,junior,in progress
+Natalia,Szymanski,+48424438861,natalia.szymanski@gmail.com,Radom,Frontend Developer,junior,new
+Laura,Lewandowski,+48342191449,laura.lewandowski@inbox.com,Krakow,DevOps Engineer,middle,lost
+Weronika,Krupa,+48340325043,weronika.krupa3355@outlook.com,Bialystok,Network Engineer,senior,outdated
+Aleksander,Wisniewski,+48995503469,aleksander.wisniewski9103@inbox.com,Bydgoszcz,QA Automation Engineer,middle,outdated
+Jan,Piotrowski,+48957997443,jan.piotrowski752@mail.com,Warsaw,Network Engineer,middle,new
+Szymon,Zielinski,+48712583270,szymon.zielinski9118@proton.me,Krakow,UI/UX Designer,middle,in progress
+Michal,Baran,+48120425562,michal.baran6610@gmail.com,Krakow,Cybersecurity Engineer,middle,lost
+Kinga,Jakubowski,+48592292109,kinga.jakubowski@gmail.com,Gdansk,Network Engineer,middle,lost
+Dominik,Jakubowski,+48438307056,dominik.jakubowski4426@mail.com,Gdynia,DevOps Engineer,senior,lost
+Lena,Baran,+48544369241,lena.baran3066@inbox.com,Gdansk,Data Engineer,senior,lost
+Zofia,Wasilewski,+48731884817,zofia.wasilewski3631@gmail.com,Wroclaw,Mobile App Developer,middle,in progress
+Julia,Grabowski,+48905448796,julia.grabowski2205@inbox.com,Wroclaw,DevOps Engineer,junior,lost
+Grzegorz,Szymanski,+48068191020,grzegorz.szymanski3388@mail.com,Radom,Full Stack Developer,middle,in progress
+Laura,Lis,+48710920089,laura.lis@mail.com,Katowice,UI/UX Designer,junior,in progress
+Emilia,Gorski,+48043976870,emilia.gorski9412@outlook.com,Sosnowiec,UI/UX Designer,junior,outdated
+Bartosz,Borkowski,+48772175957,bartosz.borkowski2058@outlook.com,Sosnowiec,Data Scientist,junior,in progress
+Weronika,Wasilewski,+48896626536,weronika.wasilewski5358@outlook.com,Lublin,Mobile App Developer,junior,in progress
+Adrian,Rutkowski,+48184942925,adrian.rutkowski1130@inbox.com,Lodz,Cybersecurity Engineer,junior,outdated
+Lena,Rutkowski,+48912058390,lena.rutkowski745@company.com,Radom,Full Stack Developer,junior,lost
+Krzysztof,Wojciechowski,+48384095412,krzysztof.wojciechowski6459@company.com,Lublin,Cybersecurity Engineer,junior,lost
+Daria,Kowalski,+48822987627,daria.kowalski@inbox.com,Katowice,Data Scientist,junior,new
+Adrian,Malinowski,+48098123425,adrian.malinowski8247@gmail.com,Czestochowa,System Administrator,senior,in progress
+Jakub,Kozlowski,+48477596424,jakub.kozlowski4171@gmail.com,Bialystok,Mobile App Developer,junior,outdated
+Hanna,Szymanski,+48109501749,hanna.szymanski@gmail.com,Krakow,Frontend Developer,junior,in progress
+Magda,Krawczyk,+48459036240,magda.krawczyk6264@inbox.com,Katowice,UI/UX Designer,senior,outdated
+Dominik,Michalski,+48790133865,dominik.michalski@mail.com,Bialystok,Cybersecurity Engineer,junior,lost
+Rafal,Lewandowski,+48771726021,rafal.lewandowski7295@inbox.com,Bydgoszcz,Cloud Engineer,middle,outdated
+Klaudia,Dabrowski,+48255573355,klaudia.dabrowski@gmail.com,Wroclaw,Backend Developer,senior,lost
+Jan,Michalski,+48392279847,jan.michalski1644@inbox.com,Katowice,Network Engineer,middle,new
+Pawel,Ostrowski,+48573956306,pawel.ostrowski2397@proton.me,Lublin,Frontend Developer,middle,in progress
+Grzegorz,Nowak,+48753899319,grzegorz.nowak3719@company.com,Lublin,QA Automation Engineer,middle,outdated
+Monika,Mazur,+48596686799,monika.mazur@inbox.com,Gdansk,Data Engineer,middle,in progress
+Ewa,Czarnecki,+48735452598,ewa.czarnecki4520@gmail.com,Bialystok,UI/UX Designer,middle,lost
+Lena,Jakubowski,+48853184966,lena.jakubowski@gmail.com,Sosnowiec,System Administrator,junior,new
+Ola,Witkowski,+48137082252,ola.witkowski@outlook.com,Szczecin,DevOps Engineer,senior,new
+Hanna,Tomaszewski,+48133547055,hanna.tomaszewski652@company.com,Lodz,QA Automation Engineer,middle,in progress
+Sebastian,Kaminski,+48584388264,sebastian.kaminski@gmail.com,Warsaw,UI/UX Designer,senior,in progress
+Szymon,Wozniak,+48643102556,szymon.wozniak@gmail.com,Sosnowiec,Machine Learning Engineer,junior,outdated
+Zofia,Malinowski,+48417688166,zofia.malinowski9628@proton.me,Czestochowa,UI/UX Designer,middle,new
+Gabriela,Malinowski,+48827183650,gabriela.malinowski8920@inbox.com,Gdynia,Cybersecurity Engineer,senior,in progress
+Anna,Stepniewski,+48979763070,anna.stepniewski8973@gmail.com,Sosnowiec,Machine Learning Engineer,junior,new
+Agnieszka,Jakubowski,+48137730627,agnieszka.jakubowski8135@gmail.com,Sosnowiec,Cloud Engineer,senior,new
+Damian,Ostrowski,+48331195196,damian.ostrowski4849@company.com,Czestochowa,UI/UX Designer,middle,lost
+Sebastian,Piotrowski,+48532783344,sebastian.piotrowski9058@proton.me,Bydgoszcz,System Administrator,middle,lost
+Sebastian,Wasilewski,+48818418621,sebastian.wasilewski3280@gmail.com,Sosnowiec,Database Administrator,junior,outdated
+Lena,Wrobel,+48530163264,lena.wrobel5384@company.com,Lublin,Backend Developer,junior,lost
+Julia,Tomaszewski,+48090148048,julia.tomaszewski4020@company.com,Wroclaw,Mobile App Developer,senior,in progress
+Monika,Grabowski,+48795326711,monika.grabowski1420@inbox.com,Wroclaw,Network Engineer,junior,lost
+Kinga,Kowalski,+48987755259,kinga.kowalski@outlook.com,Sosnowiec,Data Engineer,junior,outdated
+Tomasz,Wojciechowski,+48934214070,tomasz.wojciechowski1683@mail.com,Lublin,Data Scientist,senior,outdated
+Weronika,Sadowski,+48665577731,weronika.sadowski7191@gmail.com,Lodz,Network Engineer,middle,in progress
+Szymon,Czarnecki,+48643146347,szymon.czarnecki288@outlook.com,Wroclaw,Data Scientist,middle,in progress
+Jan,Kaminski,+48708771112,jan.kaminski@inbox.com,Bialystok,DevOps Engineer,senior,outdated
+Aleksander,Wrobel,+48896522734,aleksander.wrobel@proton.me,Radom,Cloud Engineer,senior,new
+Pawel,Kozlowski,+48193151695,pawel.kozlowski265@proton.me,Gdynia,Database Administrator,senior,lost
+Michal,Zalewski,+48601566695,michal.zalewski6105@proton.me,Lodz,Frontend Developer,senior,outdated
+Lena,Zalewski,+48243850676,lena.zalewski9339@inbox.com,Krakow,Machine Learning Engineer,middle,new
+Joanna,Wojcik,+48895913368,joanna.wojcik4678@gmail.com,Szczecin,Backend Developer,middle,outdated
+Hanna,Wasilewski,+48556026745,hanna.wasilewski8236@mail.com,Czestochowa,Backend Developer,senior,lost
+Katarzyna,Wisniewski,+48121196997,katarzyna.wisniewski@mail.com,Katowice,System Administrator,senior,lost
+Mateusz,Wojciechowski,+48361207289,mateusz.wojciechowski393@mail.com,Lodz,Cybersecurity Engineer,senior,outdated
+Magda,Czarnecki,+48137393110,magda.czarnecki5001@outlook.com,Bydgoszcz,Cybersecurity Engineer,senior,in progress
+Emilia,Mazur,+48432803557,emilia.mazur@gmail.com,Krakow,Data Scientist,middle,outdated
+Wiktor,Dabrowski,+48324883874,wiktor.dabrowski4365@proton.me,Szczecin,Data Engineer,middle,lost
+Natalia,Wozniak,+48031114306,natalia.wozniak19@proton.me,Gdansk,Database Administrator,middle,in progress
+Lena,Lis,+48929878051,lena.lis1276@inbox.com,Warsaw,Database Administrator,senior,new
+Anna,Mazur,+48716668011,anna.mazur7355@mail.com,Warsaw,Full Stack Developer,middle,new
+Zofia,Borkowski,+48623387477,zofia.borkowski8359@gmail.com,Wroclaw,Database Administrator,junior,outdated
+Agnieszka,Czarnecki,+48254599100,agnieszka.czarnecki5798@gmail.com,Szczecin,System Administrator,senior,new
+Gabriela,Grabowski,+48820803218,gabriela.grabowski1862@proton.me,Lodz,Data Scientist,junior,in progress
+Natalia,Jablonski,+48383510845,natalia.jablonski@proton.me,Gdynia,Mobile App Developer,senior,in progress
+Mateusz,Pawlowski,+48532508084,mateusz.pawlowski3808@company.com,Bialystok,Database Administrator,senior,new
+Magda,Kowalski,+48429929133,magda.kowalski1750@proton.me,Krakow,Cybersecurity Engineer,junior,in progress
+Magda,Piotrowski,+48745971444,magda.piotrowski@gmail.com,Gdansk,QA Automation Engineer,junior,outdated
+Emilia,Zalewski,+48874461595,emilia.zalewski6263@company.com,Gdansk,UI/UX Designer,junior,in progress
+Patryk,Ostrowski,+48440963038,patryk.ostrowski2962@outlook.com,Gdansk,DevOps Engineer,senior,lost
+Jan,Zalewski,+48418171718,jan.zalewski3890@proton.me,Krakow,Cloud Engineer,senior,in progress
+Robert,Kaminski,+48664284443,robert.kaminski4912@inbox.com,Lodz,Machine Learning Engineer,middle,in progress
+Hanna,Kowalczyk,+48528298447,hanna.kowalczyk3322@company.com,Szczecin,Network Engineer,senior,in progress
+Grzegorz,Wrobel,+48942613044,grzegorz.wrobel4870@proton.me,Gdansk,Mobile App Developer,middle,new
+Ewa,Borkowski,+48653856397,ewa.borkowski7197@mail.com,Gdansk,Machine Learning Engineer,middle,lost
+Kamil,Michalski,+48000463091,kamil.michalski9906@outlook.com,Sosnowiec,DevOps Engineer,senior,new
+Natalia,Wisniewski,+48322969593,natalia.wisniewski2307@outlook.com,Krakow,UI/UX Designer,middle,lost
+Adrian,Jablonski,+48739123083,adrian.jablonski5213@inbox.com,Gdansk,Backend Developer,middle,new
+Laura,Stepniewski,+48921464411,laura.stepniewski3269@company.com,Krakow,System Administrator,middle,new
+Lena,Malinowski,+48501166826,lena.malinowski6236@company.com,Lodz,Network Engineer,senior,new
+Adrian,Gorski,+48661532029,adrian.gorski9479@outlook.com,Radom,DevOps Engineer,junior,new
+Anna,Krawczyk,+48544734689,anna.krawczyk6147@mail.com,Bydgoszcz,Backend Developer,senior,outdated
+Kinga,Ostrowski,+48433654189,kinga.ostrowski1482@proton.me,Sosnowiec,Database Administrator,junior,outdated
+Dominik,Kaminski,+48313515865,dominik.kaminski4349@mail.com,Krakow,QA Automation Engineer,senior,new
+Krzysztof,Sadowski,+48832989153,krzysztof.sadowski8533@outlook.com,Czestochowa,QA Automation Engineer,senior,in progress
+Monika,Kowalczyk,+48421144345,monika.kowalczyk@outlook.com,Katowice,QA Automation Engineer,senior,new
+Mateusz,Pietrzak,+48563798531,mateusz.pietrzak2665@company.com,Warsaw,Data Engineer,senior,lost
+Natalia,Wojcik,+48722767021,natalia.wojcik9087@mail.com,Krakow,QA Automation Engineer,senior,outdated
+Weronika,Kaczmarek,+48364780769,weronika.kaczmarek6445@outlook.com,Szczecin,UI/UX Designer,senior,outdated
+Karolina,Wieczorek,+48825167261,karolina.wieczorek@company.com,Czestochowa,Database Administrator,middle,in progress
+Patryk,Pawlowski,+48215035685,patryk.pawlowski8620@company.com,Warsaw,Database Administrator,senior,in progress
+Julia,Baran,+48400680657,julia.baran@proton.me,Wroclaw,Mobile App Developer,senior,in progress
+Jan,Kaczmarek,+48449223234,jan.kaczmarek2781@outlook.com,Lublin,Mobile App Developer,middle,outdated
+Adrian,Rutkowski,+48220865238,adrian.rutkowski@mail.com,Katowice,Backend Developer,junior,new
+Mateusz,Krupa,+48386945256,mateusz.krupa@mail.com,Warsaw,Cloud Engineer,junior,lost
+Klaudia,Stepniewski,+48509887555,klaudia.stepniewski9487@company.com,Szczecin,Backend Developer,senior,lost
+Karolina,Lewandowski,+48867873041,karolina.lewandowski1056@gmail.com,Szczecin,DevOps Engineer,middle,in progress
+Michal,Krawczyk,+48240938408,michal.krawczyk6832@mail.com,Krakow,Database Administrator,senior,in progress
+Martyna,Wisniewski,+48839849394,martyna.wisniewski2097@mail.com,Lublin,DevOps Engineer,senior,in progress
+Klaudia,Mazur,+48195734463,klaudia.mazur8247@proton.me,Bialystok,Frontend Developer,senior,outdated
+Dominik,Malinowski,+48881868266,dominik.malinowski@company.com,Czestochowa,System Administrator,senior,lost
+Klaudia,Nowak,+48039439958,klaudia.nowak7570@company.com,Poznan,Mobile App Developer,junior,lost
+Ewa,Kaminski,+48436233879,ewa.kaminski849@inbox.com,Gdansk,Network Engineer,junior,outdated
+Kamil,Malinowski,+48431900104,kamil.malinowski@outlook.com,Katowice,Mobile App Developer,junior,in progress
+Adrian,Witkowski,+48973819471,adrian.witkowski1128@inbox.com,Gdansk,Network Engineer,senior,new
+Jakub,Czarnecki,+48399779854,jakub.czarnecki9742@outlook.com,Sosnowiec,QA Automation Engineer,junior,lost
+Ola,Piotrowski,+48228479606,ola.piotrowski7294@company.com,Poznan,Machine Learning Engineer,junior,lost
+Mateusz,Pietrzak,+48776077540,mateusz.pietrzak7967@mail.com,Bialystok,Frontend Developer,senior,new
+Sandra,Zielinski,+48207568572,sandra.zielinski@company.com,Czestochowa,UI/UX Designer,senior,in progress
+Kinga,Kaminski,+48747977913,kinga.kaminski844@gmail.com,Gdansk,Backend Developer,senior,in progress
+Jan,Szymanski,+48111737202,jan.szymanski7280@mail.com,Warsaw,Cloud Engineer,middle,new
+Jakub,Piotrowski,+48821685089,jakub.piotrowski5952@gmail.com,Katowice,Backend Developer,middle,new
+Michal,Ostrowski,+48318309164,michal.ostrowski9782@inbox.com,Poznan,Cybersecurity Engineer,junior,in progress
+Szymon,Rutkowski,+48916858837,szymon.rutkowski4230@outlook.com,Lodz,Backend Developer,junior,in progress
+Sebastian,Wojciechowski,+48597863545,sebastian.wojciechowski8498@outlook.com,Sosnowiec,Machine Learning Engineer,senior,lost
+Monika,Borkowski,+48648658963,monika.borkowski9815@mail.com,Bialystok,Full Stack Developer,senior,in progress
+Weronika,Borkowski,+48524396270,weronika.borkowski749@company.com,Wroclaw,Backend Developer,junior,lost
+Robert,Chmielewski,+48399049037,robert.chmielewski153@mail.com,Warsaw,Data Scientist,junior,new
+Dominik,Borkowski,+48320327550,dominik.borkowski6060@proton.me,Warsaw,System Administrator,junior,new
+Michal,Szymanski,+48612627504,michal.szymanski4117@gmail.com,Katowice,Mobile App Developer,junior,outdated
+Kamil,Wieczorek,+48900262914,kamil.wieczorek113@proton.me,Sosnowiec,Cloud Engineer,middle,outdated
+Piotr,Nowakowski,+48920893825,piotr.nowakowski@outlook.com,Warsaw,Network Engineer,junior,outdated
+Kamil,Zalewski,+48746676315,kamil.zalewski@outlook.com,Warsaw,Mobile App Developer,junior,outdated
+Emilia,Michalski,+48602670238,emilia.michalski8030@gmail.com,Szczecin,System Administrator,junior,outdated
+Monika,Borkowski,+48388842653,monika.borkowski4949@company.com,Sosnowiec,Cloud Engineer,senior,new
+Weronika,Wieczorek,+48949265711,weronika.wieczorek1043@outlook.com,Sosnowiec,Network Engineer,middle,lost
+Adrian,Pietrzak,+48133386218,adrian.pietrzak@inbox.com,Radom,System Administrator,senior,new
+Sebastian,Krupa,+48024658203,sebastian.krupa2505@outlook.com,Radom,DevOps Engineer,junior,new
+Kamil,Kaczmarek,+48693841058,kamil.kaczmarek@outlook.com,Bydgoszcz,Network Engineer,junior,lost
+Katarzyna,Wasilewski,+48018240011,katarzyna.wasilewski5952@proton.me,Lodz,Backend Developer,middle,outdated
