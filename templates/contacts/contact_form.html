@@ -60,11 +60,7 @@
             {{ form.phone_number.label }}
             <span class="text-danger">*</span>
           </label>
-          <div class="input-group">
-            <span class="input-group-text">🇵🇱 +48</span>
-            {{ form.country_code }}
-            {{ form.phone_number }}
-          </div>
+          {{ form.phone_number }}
           {% if form.phone_number.errors %}
             <div class="invalid-feedback d-block">
               {{ form.phone_number.errors|striptags }}

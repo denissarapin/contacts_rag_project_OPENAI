@@ -4,29 +4,6 @@ from django.conf import settings
 
 _SEARCH_STOPWORDS = frozenset(
     {
-        "привет",
-        "здравствуй",
-        "здравствуйте",
-        "добрый",
-        "день",
-        "вечер",
-        "утро",
-        "пока",
-        "спасибо",
-        "пожалуйста",
-        "извини",
-        "извините",
-        "ок",
-        "окей",
-        "да",
-        "нет",
-        "ага",
-        "угу",
-        "ладно",
-        "хорошо",
-        "понятно",
-        "спс",
-        "bb",
         "bye",
         "hi",
         "hello",
@@ -49,18 +26,6 @@ _SEARCH_STOPWORDS = frozenset(
         "when",
         "where",
         "why",
-        "как",
-        "дела",
-        "что",
-        "какие",
-        "кто",
-        "где",
-        "когда",
-        "почему",
-        "зачем",
-        "эй",
-        "слушай",
-        "слушайте",
     }
 )
 
@@ -75,7 +40,12 @@ def filter_meaningful_keyword_terms(terms: list[str]) -> list[str]:
 
 def should_skip_rag_entirely(message: str) -> bool:
     raw = (message or "").strip()
+    lowered = raw.lower()
     if not raw:
+        return True
+    if re.search(r"\bmy\s+name\s+is\b", lowered):
+        return True
+    if re.search(r"\bwhat(?:'s|\s+is)\s+my\s+name\b", lowered):
         return True
     if len(raw) > int(getattr(settings, "RAG_SKIP_RAG_MAX_MESSAGE_LEN", 96)):
         return False

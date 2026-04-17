@@ -72,7 +72,7 @@ function initContactsChat() {
     return;
   }
 
-  const DEFAULT_BOT_GREETING = "Привет! Я AI-бот. Чем могу помочь?";
+  const DEFAULT_BOT_GREETING = "Hi! I'm your AI assistant. How can I help you?";
 
   let currentAbortController = null;
   let currentStreamReader = null;
@@ -217,7 +217,7 @@ function initContactsChat() {
     });
 
     if (!response.ok) {
-      let errorMessage = "Ошибка при получении ответа.";
+      let errorMessage = "Error receiving response.";
       try {
         const data = await response.json();
         if (data && typeof data.error === "string" && data.error.trim()) {
@@ -228,7 +228,7 @@ function initContactsChat() {
     }
 
     if (!response.body) {
-      throw new Error("Пустой поток ответа.");
+      throw new Error("Empty response stream.");
     }
 
     const decoder = new TextDecoder();
@@ -270,7 +270,7 @@ function initContactsChat() {
       });
     } catch (error) {
       if (!botBuffer.trim()) {
-        const messageText = error && error.message ? error.message : "Ошибка при получении ответа.";
+        const messageText = error && error.message ? error.message : "Error receiving response.";
         botMessageDiv.textContent = messageText;
       } else {
         botMessageDiv.innerHTML = formatBotMarkdown(botBuffer);

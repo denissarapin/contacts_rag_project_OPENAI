@@ -141,9 +141,10 @@ class CsvImportTest(TestCase):
         return client
 
     def test_csv_import_creates_contacts(self):
-        from django.test import Client
-        csv_content = "first_name,last_name,phone_number,email,city,status\n"
-        csv_content += "John,Doe,+48123456789,john.doe@example.com,Warsaw,new\n"
+        csv_content = (
+            "first_name,last_name,phone_number,email,city,job,seniority,status\n"
+            "John,Doe,+48123456789,john.doe@example.com,Warsaw,backend developer,junior,new\n"
+        )
         
         csv_file = SimpleUploadedFile(
             "test.csv",
@@ -158,12 +159,14 @@ class CsvImportTest(TestCase):
         self.assertEqual(contact.first_name, "John")
         self.assertEqual(contact.last_name, "Doe")
         self.assertEqual(contact.status.name, "new")
+        self.assertEqual(contact.job, "backend developer")
+        self.assertEqual(contact.seniority, "junior")
 
-    def test_csv_import_normalizes_polish_status_to_english(self):
-        from django.test import Client
-        from .views import STATUS_NAME_MAPPING
-        csv_content = "first_name,last_name,phone_number,email,city,status\n"
-        csv_content += "Jan,Kowalski,+48111111111,jan.kowalski@example.com,Warsaw,nowy\n"
+    def test_csv_import_rejects_legacy_status_values(self):
+        csv_content = (
+            "first_name,last_name,phone_number,email,city,job,seniority,status\n"
+            "Jan,Kowalski,+48111111111,jan.kowalski@example.com,Warsaw,backend developer,junior,nowy\n"
+        )
         
         csv_file = SimpleUploadedFile(
             "test.csv",
@@ -172,17 +175,15 @@ class CsvImportTest(TestCase):
         )
         
         client = self._auth_client()
-        response = client.post('/import/', {'file': csv_file})
-        contact = Contact.objects.first()
-        self.assertEqual(contact.status.name, "new")
-        polish_status = ContactStatus.objects.filter(name="nowy").first()
-        self.assertIsNone(polish_status, "Polish status 'nowy' should not be created")
+        client.post('/import/', {'file': csv_file})
+        self.assertEqual(Contact.objects.count(), 0)
 
     def test_csv_import_skips_incomplete_rows(self):
-        from django.test import Client
-        csv_content = "first_name,last_name,phone_number,email,city,status\n"
-        csv_content += "John,Doe,+48123456789,john.doe@example.com,Warsaw,new\n"
-        csv_content += "Jane,,+48987654321,jane@example.com,Warsaw,new\n"
+        csv_content = (
+            "first_name,last_name,phone_number,email,city,job,seniority,status\n"
+            "John,Doe,+48123456789,john.doe@example.com,Warsaw,backend developer,junior,new\n"
+            "Jane,,+48987654321,jane@example.com,Warsaw,frontend developer,middle,new\n"
+        )
         
         csv_file = SimpleUploadedFile(
             "test.csv",
@@ -198,19 +199,18 @@ class CsvImportTest(TestCase):
 
 
 class RagCityNormalizeTest(SimpleTestCase):
-    def test_city_intent_locative_warsaw_expands(self):
+    def test_city_intent_english_city_pattern(self):
         from contacts.ai.rag import detect_intent, preprocess_message
 
-        orig = "кто в городе варшаве?"
+        orig = "Who is in city New York?"
         intent = detect_intent(preprocess_message(orig), orig)
         self.assertEqual(intent.kind, "city")
         self.assertIsNotNone(intent.city_terms)
         flat = " ".join(intent.city_terms).lower()
-        self.assertIn("warszawa", flat)
+        self.assertIn("new york", flat)
 
 
 class RagUserPayloadComposeTest(TestCase):
-    """Сборка user-сообщения для чата: одна выборка RAG, согласованные части."""
 
     @override_settings(RAG_INDEX_EMBEDDINGS=False)
     def test_compose_parts_concat_equals_build_user_content(self):
@@ -225,7 +225,7 @@ class RagUserPayloadComposeTest(TestCase):
             city="Warszawa",
             status=status,
         )
-        msg = "кто в варшаве?"
+        msg = "who is in new york?"
         p, b, s, u = compose_user_payload_parts(msg)
         self.assertEqual(p + b + s + u, build_user_content_with_rag(msg))
         self.assertEqual(u, msg)
@@ -236,7 +236,7 @@ class RagUnifiedRetrieveTest(TestCase):
     def setUp(self):
         self.status, _ = ContactStatus.objects.get_or_create(name="new")
 
-    def test_locative_city_query_finds_warszawa(self):
+    def test_locative_city_query_finds_contact(self):
         from contacts.ai.rag import retrieve_contacts_queryset
 
         Contact.objects.create(
@@ -244,33 +244,33 @@ class RagUnifiedRetrieveTest(TestCase):
             last_name="Test",
             phone_number="+48119998877",
             email="z.test.unified@example.com",
-            city="Warszawa",
+            city="New York",
             status=self.status,
         )
-        qs, intent = retrieve_contacts_queryset("кто в городе варшаве?")
+        qs, intent = retrieve_contacts_queryset("who is in city new york?")
         self.assertEqual(intent.kind, "city")
         self.assertEqual(qs.count(), 1)
-        self.assertEqual(qs.first().city, "Warszawa")
+        self.assertEqual(qs.first().city, "New York")
 
 
 class RagGateSkipRagTest(SimpleTestCase):
     def test_skip_small_talk(self):
         from contacts.ai.rag_gate import should_skip_rag_entirely
 
-        self.assertTrue(should_skip_rag_entirely("привет"))
-        self.assertTrue(should_skip_rag_entirely("привет спасибо"))
-        self.assertTrue(should_skip_rag_entirely(""))  # пустое сообщение — RAG не нужен
+        self.assertTrue(should_skip_rag_entirely("hello"))
+        self.assertTrue(should_skip_rag_entirely("hello thanks"))
+        self.assertTrue(should_skip_rag_entirely(""))
 
     def test_do_not_skip_when_name_like_token(self):
         from contacts.ai.rag_gate import should_skip_rag_entirely
 
-        self.assertFalse(should_skip_rag_entirely("найди ivan"))
+        self.assertFalse(should_skip_rag_entirely("find ivan"))
         self.assertFalse(should_skip_rag_entirely("48123456789"))
 
     def test_long_message_never_skipped_by_length_gate(self):
         from contacts.ai.rag_gate import should_skip_rag_entirely
 
-        long_msg = "привет " * 40
+        long_msg = "hello " * 40
         self.assertFalse(should_skip_rag_entirely(long_msg))
 
 
@@ -290,7 +290,7 @@ class RagRetrieveEdgeCasesTest(TestCase):
             city="Warszawa",
             status=self.status,
         )
-        qs, intent = retrieve_contacts_queryset("покажи всех")
+        qs, intent = retrieve_contacts_queryset("show all contacts")
         self.assertEqual(intent.kind, "list_all")
         self.assertGreaterEqual(intent.list_total or 0, 1)
         self.assertEqual(qs.count(), 0)
@@ -306,7 +306,7 @@ class RagRetrieveEdgeCasesTest(TestCase):
             city="Warszawa",
             status=self.status,
         )
-        qs, intent = retrieve_contacts_queryset("привет спасибо как дела")
+        qs, intent = retrieve_contacts_queryset("hello thanks how are you")
         self.assertEqual(intent.kind, "keyword")
         self.assertEqual(qs.count(), 0)
 
@@ -328,14 +328,14 @@ class EntityAwareDialogueStateTest(TestCase):
             city="Częstochowa",
             status=self.status_new,
         )
-        out = resolve_entity_aware_rag("в каком городе живет Jan Dudek", DialogueState())
+        out = resolve_entity_aware_rag("Which city does Jan Dudek live in?", DialogueState())
         self.assertEqual(out.dialogue_state.active_contact_id, jan.pk)
         self.assertIn("Jan Dudek", out.rag_block or "")
 
     def test_followup_pronoun_without_active_contact_requires_clarification(self):
         from contacts.ai.rag import DialogueState, resolve_entity_aware_rag
 
-        out = resolve_entity_aware_rag("какой у него статус?", DialogueState())
+        out = resolve_entity_aware_rag("What is his status?", DialogueState())
         self.assertIsNotNone(out.clarification)
         self.assertIsNone(out.rag_block)
         self.assertIsNone(out.dialogue_state.active_contact_id)
@@ -360,7 +360,7 @@ class EntityAwareDialogueStateTest(TestCase):
             status=self.status_lost,
         )
         out = resolve_entity_aware_rag(
-            "какой у него статус?",
+            "What is his status?",
             DialogueState(active_contact_id=jan.pk, active_contact_name="Jan Dudek"),
         )
         self.assertIsNone(out.clarification)
@@ -387,7 +387,7 @@ class EntityAwareDialogueStateTest(TestCase):
             city="Świdwin",
             status=self.status_lost,
         )
-        out = resolve_entity_aware_rag("найди Jan", DialogueState())
+        out = resolve_entity_aware_rag("find Jan", DialogueState())
         self.assertIsNone(out.dialogue_state.active_contact_id)
 
     def test_explicit_full_name_keeps_correct_active_contact(self):
@@ -409,10 +409,10 @@ class EntityAwareDialogueStateTest(TestCase):
             city="Świdwin",
             status=self.status_lost,
         )
-        out = resolve_entity_aware_rag("в каком городе живет Jan Dudek?", DialogueState())
+        out = resolve_entity_aware_rag("Which city does Jan Dudek live in?", DialogueState())
         self.assertEqual(out.dialogue_state.active_contact_id, jan_dudek.pk)
         follow = resolve_entity_aware_rag(
-            "какой у него статус?",
+            "What is his status?",
             out.dialogue_state,
         )
         body = follow.rag_block or ""
@@ -421,7 +421,6 @@ class EntityAwareDialogueStateTest(TestCase):
 
 
 def _request_with_session(method, path, *, user=None, **session_keys):
-    """Один запрос с заполненной сессией (обход особенностей cookie в Client)."""
     rf = RequestFactory()
     if method == "get":
         request = rf.get(path)
@@ -440,7 +439,6 @@ def _request_with_session(method, path, *, user=None, **session_keys):
 
 
 class ChatHistoryApiTest(TestCase):
-    """Восстановление истории из Redis и сброс через «новый чат»."""
     def setUp(self):
         User = get_user_model()
         self.user = User.objects.create_user(
@@ -534,11 +532,11 @@ class RollingSummaryChatTest(SimpleTestCase):
         for i in range(4):
             msgs.append({"role": "user", "content": f"u{i}"})
             msgs.append({"role": "assistant", "content": f"a{i}"})
-        with patch.object(cs, "_summarize_transcript", return_value="Кратко: всё важное."):
+        with patch.object(cs, "_summarize_transcript", return_value="Brief summary."):
             out = cs._apply_rolling_summary(msgs)
         self.assertEqual(len(out), 6)
         self.assertIn(CHAT_HISTORY_SUMMARY_MARKER, out[0]["content"])
-        self.assertIn("Кратко", out[0]["content"])
+        self.assertIn("Brief summary", out[0]["content"])
         self.assertEqual(out[1].get("role"), "assistant")
         self.assertEqual(out[-4]["content"], "u2")
         self.assertEqual(out[-3]["content"], "a2")
@@ -564,8 +562,7 @@ class RollingSummaryChatTest(SimpleTestCase):
         self.assertEqual(cs._apply_rolling_summary(msgs), msgs)
 
 
-class EstChatLastRequestTest(TestCase):
-    """Правая колонка /statistics/: последний chat, не сумма за день."""
+class EstChatLastRequestTest(TestCase): 
 
     def test_empty_returns_zeros(self):
         from contacts.views import _est_chat_last_request
@@ -616,8 +613,113 @@ class RagFormatListAllTest(TestCase):
             city="Warszawa",
             status=self.status,
         )
-        block = format_rag_block("покажи всех")
-        self.assertIn("всего контактов", block.lower())
-        self.assertIn("/", block)
+        block = format_rag_block("show all contacts")
+        self.assertIn("total contacts", block.lower())
+        self.assertIn("contacts page", block.lower())
         self.assertNotIn("+48119998871", block)
         self.assertNotIn("Secret", block)
+
+
+class CanonicalizerSlashTest(SimpleTestCase):
+
+    def test_slash_preserved_in_normalized(self):
+        from contacts.ai.query_canonicalizer import canonicalize_query
+
+        cq = canonicalize_query("ui/ux designer")
+        self.assertEqual(cq.normalized, "ui/ux designer")
+
+    def test_slash_preserved_in_sentence(self):
+        from contacts.ai.query_canonicalizer import canonicalize_query
+
+        cq = canonicalize_query("Show me all ui/ux designer contacts")
+        self.assertIn("ui/ux designer", cq.normalized)
+
+
+@override_settings(RAG_USE_HYBRID=False, RAG_INDEX_EMBEDDINGS=False)
+class JobFilterSlashTest(TestCase):
+
+    def setUp(self):
+        self.status, _ = ContactStatus.objects.get_or_create(name="new")
+
+    def test_uiux_job_constraint_matches(self):
+        from contacts.ai.rag import RAGIntent, _attribute_constraint_q
+        from contacts.models import Contact as CM
+
+        intent = RAGIntent(kind="keyword", attribute="job")
+        q = _attribute_constraint_q(intent, "ui/ux designer", CM)
+        self.assertIsNotNone(q)
+
+    def test_uiux_retrieval_finds_contact(self):
+        from contacts.ai.rag import retrieve_contacts_queryset
+
+        Contact.objects.create(
+            first_name="Anna",
+            last_name="Design",
+            phone_number="+48550001111",
+            email="anna.design@example.com",
+            city="Berlin",
+            job="ui/ux designer",
+            status=self.status,
+        )
+        qs, intent = retrieve_contacts_queryset("who has job ui/ux designer?")
+        self.assertEqual(intent.attribute, "job")
+        self.assertGreaterEqual(qs.count(), 1)
+
+
+class StreamStateNotSavedEarlyTest(SimpleTestCase):
+
+    def test_state_deferred_until_stream_consumed(self):
+        from contacts.ai.api import (
+            _ACTIVE_CONTACT_ID_KEY,
+            _save_dialogue_state_to_session,
+        )
+        from contacts.ai.rag import DialogueState
+
+        session = {}
+
+        class _FakeSession(dict):
+            modified = False
+
+        session = _FakeSession()
+        state = DialogueState(active_contact_id=42, active_contact_name="Test User")
+        _save_dialogue_state_to_session(session, state)
+        self.assertEqual(session[_ACTIVE_CONTACT_ID_KEY], 42)
+        self.assertTrue(session.modified)
+
+    def test_empty_state_clears_keys(self):
+        from contacts.ai.api import (
+            _ACTIVE_CONTACT_ID_KEY,
+            _ACTIVE_CONTACT_NAME_KEY,
+            _save_dialogue_state_to_session,
+        )
+        from contacts.ai.rag import DialogueState
+
+        class _FakeSession(dict):
+            modified = False
+
+        session = _FakeSession({_ACTIVE_CONTACT_ID_KEY: 99, _ACTIVE_CONTACT_NAME_KEY: "Old"})
+        _save_dialogue_state_to_session(session, DialogueState())
+        self.assertNotIn(_ACTIVE_CONTACT_ID_KEY, session)
+        self.assertNotIn(_ACTIVE_CONTACT_NAME_KEY, session)
+
+
+@override_settings(RAG_EMBEDDING_DIMENSIONS=1536)
+class VectorDimensionSafetyTest(SimpleTestCase):
+
+    def test_wrong_dimension_returns_empty(self):
+        from contacts.ai.hybrid import vector_ranked_ids
+
+        bad_embedding = [0.1] * 999
+        result = vector_ranked_ids(bad_embedding, limit=10)
+        self.assertEqual(result, [])
+
+    def test_correct_dimension_accepted(self):
+        from contacts.ai.hybrid import vector_ranked_ids
+
+        good_embedding = [0.1] * 1536
+        with patch("contacts.ai.hybrid.connection") as mock_conn:
+            mock_conn.vendor = "postgresql"
+            mock_cursor = mock_conn.cursor.return_value.__enter__.return_value
+            mock_cursor.fetchall.return_value = [(1,), (2,)]
+            result = vector_ranked_ids(good_embedding, limit=10)
+        self.assertEqual(result, [1, 2])

@@ -10,3 +10,4 @@ redis>=5.0.0
 celery[redis]>=5.4.0
 django-redis>=5.4.0
 djangorestframework-simplejwt>=5.3.1
+ragas>=0.2.10

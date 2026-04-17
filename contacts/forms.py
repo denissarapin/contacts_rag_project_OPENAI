@@ -1,17 +1,7 @@
 from django import forms
-from .models import Contact
-
-COUNTRY_CODES = [
-    ("+48", "🇵🇱 +48"),
-]
+from .models import CANONICAL_STATUS_NAMES, Contact
 
 class ContactForm(forms.ModelForm):
-    country_code = forms.CharField(
-        required=False,
-        initial="+48",
-        widget=forms.HiddenInput(),
-    )
-
     class Meta:
         model = Contact
         fields = [
@@ -38,30 +28,24 @@ class ContactForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         from .models import ContactStatus
-        default_statuses = ["new", "in progress", "lost", "outdated"]
+        default_statuses = list(CANONICAL_STATUS_NAMES)
         for status_name in default_statuses:
             ContactStatus.objects.get_or_create(name=status_name)
-        
-        if self.instance and self.instance.pk:
-            phone_value = self.instance.phone_number
-            if phone_value and phone_value.startswith("+48"):
-                self.initial["country_code"] = "+48"
-                self.initial["phone_number"] = phone_value[3:].strip()
-        else:
-            self.initial["country_code"] = "+48"
+        self.fields["status"].queryset = ContactStatus.objects.filter(
+            name__in=default_statuses
+        ).order_by("name")
 
     def clean(self):
         cleaned_data = super().clean()
         phone_number = cleaned_data.get("phone_number", "").strip()
-        country_code = cleaned_data.get("country_code", "+48")
-        
+
         if phone_number:
             digits_only = "".join(filter(str.isdigit, phone_number))
-            if len(digits_only) != 9:
-                self.add_error("phone_number", "Phone number must be exactly 9 digits.")
+            if len(digits_only) < 9:
+                self.add_error("phone_number", "Phone number must contain at least 9 digits.")
             else:
-                cleaned_data["phone_number"] = country_code + phone_number
-        
+                cleaned_data["phone_number"] = phone_number
+
         return cleaned_data
 
 class CsvImportForm(forms.Form):

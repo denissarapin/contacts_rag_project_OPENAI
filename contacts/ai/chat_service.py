@@ -1,7 +1,6 @@
 import json
 import logging
 import os
-
 import redis
 from django.conf import settings
 from openai import OpenAI
@@ -13,6 +12,7 @@ from .prompts import (
     CHAT_SYSTEM_RAG_RULES,
     chat_system_messages,
 )
+from .query_canonicalizer import canonicalize_query, english_only_error_message
 from .rag import (
     DialogueState,
     build_user_content_with_rag,
@@ -35,7 +35,7 @@ def _get_openai_client() -> OpenAI:
     if _openai_client is None:
         api_key = os.getenv("OPENAI_API_KEY")
         if not api_key:
-            raise ValueError("Не найден OPENAI_API_KEY в .env")
+            raise ValueError("OPENAI_API_KEY is missing in .env")
         _openai_client = OpenAI(api_key=api_key)
     return _openai_client
 
@@ -60,7 +60,7 @@ def _load_chat_history(chat_id: str) -> list:
     try:
         raw = _get_redis().get(_chat_key(chat_id))
     except redis.RedisError as e:
-        logger.warning("Redis недоступен, история чата не загружена: %s", e)
+        logger.warning("Redis unavailable, chat history was not loaded: %s", e)
         _reset_redis_client()
         return []
     if not raw:
@@ -84,7 +84,7 @@ def delete_chat_history(chat_id: str) -> None:
     try:
         _get_redis().delete(_chat_key(chat_id))
     except redis.RedisError as e:
-        logger.warning("Redis недоступен, история не удалена: %s", e)
+        logger.warning("Redis unavailable, chat history was not deleted: %s", e)
         _reset_redis_client()
 
 
@@ -97,7 +97,7 @@ def _save_chat_history(chat_id: str, messages: list) -> None:
             json.dumps(messages, ensure_ascii=False),
         )
     except redis.RedisError as e:
-        logger.warning("Redis недоступен, история чата не сохранена: %s", e)
+        logger.warning("Redis unavailable, chat history was not saved: %s", e)
         _reset_redis_client()
 
 
@@ -109,14 +109,14 @@ def _trim_history(messages: list) -> list:
 
 
 def _chat_model() -> str:
-    return getattr(settings, "OPENAI_CHAT_MODEL", "gpt-5.4-nano")
+    return getattr(settings, "OPENAI_CHAT_MODEL", "gpt-5-nano")
 
 
 def _truncate_for_history(text: str, max_chars: int) -> str:
     if not text or len(text) <= max_chars:
         return text
     cut = max_chars - 60
-    return text[:cut].rstrip() + "\n… [ответ сокращён для истории диалога]"
+    return text[:cut].rstrip() + "\n... [answer truncated for chat history]"
 
 
 def _trim_assistant_turns_for_history(messages: list) -> list:
@@ -146,7 +146,7 @@ def _clip_for_summary(text: str, max_chars: int) -> str:
     if len(t) <= max_chars:
         return t
     cut = max_chars - 120
-    return t[:cut].rstrip() + "\n\n[Фрагмент обрезан по длине для резюме.]"
+    return t[:cut].rstrip() + "\n\n[Fragment truncated for summary length.]"
 
 
 def _summarize_transcript(transcript: str) -> str:
@@ -155,7 +155,7 @@ def _summarize_transcript(transcript: str) -> str:
         return ""
     model = getattr(settings, "CHAT_SUMMARY_MODEL", None) or _chat_model()
     user_block = (
-        "Сожми следующий фрагмент диалога (метки USER/ASSISTANT — как в переписке):\n\n" + t
+        "Compress the following dialogue fragment (USER/ASSISTANT labels preserved):\n\n" + t
     )
     messages = [
         {"role": "system", "content": CHAT_ROLLING_SUMMARY_SYSTEM},
@@ -208,7 +208,7 @@ def _apply_rolling_summary(messages: list) -> list:
         "role": "user",
         "content": f"{CHAT_HISTORY_SUMMARY_MARKER}\n\n{summary.strip()}",
     }
-    bridge = {"role": "assistant", "content": "Принял, продолжаем."}
+    bridge = {"role": "assistant", "content": "Understood, let's continue."}
     return [head_user, bridge] + messages[-keep:]
 
 
@@ -232,6 +232,7 @@ def _chat_prompt_usage_extras(
     *,
     no_rag: bool = False,
     rag_block: str | None = None,
+    answer_mode: str | None = None,
 ) -> dict:
     sys1 = estimate_tokens_chat(CHAT_SYSTEM_PERSONA, model)
     sys2 = estimate_tokens_chat(CHAT_SYSTEM_RAG_RULES, model)
@@ -253,7 +254,11 @@ def _chat_prompt_usage_extras(
             ),
             "est_tokens_user_message": estimate_tokens_chat(u, model),
         }
-    prefix, block, suffix, u = compose_user_payload_parts(message, rag_block=rag_block)
+    prefix, block, suffix, u = compose_user_payload_parts(
+        message,
+        rag_block=rag_block,
+        answer_mode=answer_mode,  # type: ignore[arg-type]
+    )
     env_tokens = estimate_tokens_chat(prefix + suffix, model)
     rag_tokens = estimate_tokens_chat(block, model)
     user_tokens = estimate_tokens_chat(u, model)
@@ -267,13 +272,40 @@ def _chat_prompt_usage_extras(
     }
 
 
+def _log_chat_telemetry(
+    *,
+    message: str,
+    rag_telemetry: dict | None,
+    skip_rag: bool,
+    answer_text: str,
+    answer_mode: str | None,
+) -> None:
+    payload = {
+        "event": "chat_query_telemetry",
+        "query": message,
+        "skip_rag": skip_rag,
+        "detected_intent": (rag_telemetry or {}).get("intent"),
+        "retrieved_count": (rag_telemetry or {}).get("retrieved_count", 0),
+        "top_ids_and_scores": (rag_telemetry or {}).get("top_ids_and_scores", []),
+        "state_transitions": {
+            "before": (rag_telemetry or {}).get("state_before"),
+            "after": (rag_telemetry or {}).get("state_after"),
+        },
+        "answer": {
+            "length": len((answer_text or "").strip()),
+            "type": answer_mode or "no_rag",
+        },
+    }
+    logger.info("chat_telemetry=%s", json.dumps(payload, ensure_ascii=False))
+
+
 def _stream_openai(messages: list, *, usage_extras: dict | None = None):
     client = _get_openai_client()
     model = _chat_model()
     create_kwargs = dict(
         model=model,
         messages=messages,
-        max_completion_tokens=800,
+        max_completion_tokens=2048,
         stream=True,
     )
     try:
@@ -307,7 +339,7 @@ def _complete_openai(messages: list, *, usage_extras: dict | None = None) -> str
     response = client.chat.completions.create(
         model=model,
         messages=messages,
-        max_completion_tokens=900,
+        max_completion_tokens=2048,
     )
     record_openai_usage(
         operation="chat",
@@ -316,7 +348,7 @@ def _complete_openai(messages: list, *, usage_extras: dict | None = None) -> str
         **(usage_extras or {}),
     )
     text = response.choices[0].message.content
-    return (text or "").strip() or "Пустой ответ от модели."
+    return (text or "").strip() or "The model returned an empty response."
 
 
 def get_ai_reply(
@@ -326,17 +358,32 @@ def get_ai_reply(
     *,
     dialogue_state: DialogueState | None = None,
 ):
+    canonical = canonicalize_query(message or "")
+    if not canonical.is_english:
+        fallback = english_only_error_message()
+        return fallback, dialogue_state or DialogueState()
+
+    message = canonical.normalized or (message or "")
     state = dialogue_state or DialogueState()
     skip_rag = should_skip_rag_entirely(message)
     entity = None
     rag_block: str | None = None
+    answer_mode: str | None = None
     if not skip_rag:
         entity = resolve_entity_aware_rag(message, state)
         state = entity.dialogue_state
+        answer_mode = entity.answer_mode
         if entity.clarification:
             if stream:
                 def clarification_stream():
                     yield entity.clarification
+                    _log_chat_telemetry(
+                        message=message,
+                        rag_telemetry=entity.telemetry,
+                        skip_rag=skip_rag,
+                        answer_text=entity.clarification,
+                        answer_mode=entity.answer_mode,
+                    )
                     if chat_id:
                         history = _trim_history(_load_chat_history(chat_id))
                         _finalize_and_save_history(chat_id, history, message, entity.clarification)
@@ -345,13 +392,24 @@ def get_ai_reply(
             if chat_id:
                 history = _trim_history(_load_chat_history(chat_id))
                 _finalize_and_save_history(chat_id, history, message, entity.clarification)
+            _log_chat_telemetry(
+                message=message,
+                rag_telemetry=entity.telemetry,
+                skip_rag=skip_rag,
+                answer_text=entity.clarification,
+                answer_mode=entity.answer_mode,
+            )
             return entity.clarification, state
         rag_block = entity.rag_block
 
     user_payload = (
         build_user_content_without_rag(message)
         if skip_rag
-        else build_user_content_with_rag(message, rag_block=rag_block)
+        else build_user_content_with_rag(
+            message,
+            rag_block=rag_block,
+            answer_mode=answer_mode,
+        )
     )
     system_msgs = chat_system_messages()
     if chat_id:
@@ -368,6 +426,7 @@ def get_ai_reply(
         model,
         no_rag=skip_rag,
         rag_block=rag_block,
+        answer_mode=answer_mode,
     )
 
     if stream:
@@ -379,12 +438,40 @@ def get_ai_reply(
                     parts.append(chunk)
                     yield chunk
                 assistant = "".join(parts)
+                _log_chat_telemetry(
+                    message=message,
+                    rag_telemetry=entity.telemetry if entity else None,
+                    skip_rag=skip_rag,
+                    answer_text=assistant,
+                    answer_mode=answer_mode,
+                )
                 _finalize_and_save_history(chat_id, history, message, assistant)
 
             return gen(), state
-        return _stream_openai(messages, usage_extras=usage_extras), state
+
+        def gen_no_history():
+            parts = []
+            for chunk in _stream_openai(messages, usage_extras=usage_extras):
+                parts.append(chunk)
+                yield chunk
+            _log_chat_telemetry(
+                message=message,
+                rag_telemetry=entity.telemetry if entity else None,
+                skip_rag=skip_rag,
+                answer_text="".join(parts),
+                answer_mode=answer_mode,
+            )
+
+        return gen_no_history(), state
 
     text = _complete_openai(messages, usage_extras=usage_extras)
+    _log_chat_telemetry(
+        message=message,
+        rag_telemetry=entity.telemetry if entity else None,
+        skip_rag=skip_rag,
+        answer_text=text,
+        answer_mode=answer_mode,
+    )
     if chat_id:
         _finalize_and_save_history(chat_id, history, message, text)
     return text, state

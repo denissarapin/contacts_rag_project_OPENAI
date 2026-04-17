@@ -47,19 +47,30 @@ def vector_ranked_ids(query_embedding: Sequence[float], limit: int) -> list[int]
         or limit <= 0
     ):
         return []
-    lit = _vector_literal(query_embedding)
-    with connection.cursor() as cur:
-        cur.execute(
-            """
-            SELECT id
-            FROM contacts_contact
-            WHERE embedding IS NOT NULL
-            ORDER BY embedding <=> %s::vector
-            LIMIT %s
-            """,
-            [lit, limit],
+    expected_dim = int(getattr(settings, "RAG_EMBEDDING_DIMENSIONS", 1536))
+    if len(query_embedding) != expected_dim:
+        logger.warning(
+            "Query embedding dim %d != expected %d; skipping vector search",
+            len(query_embedding), expected_dim,
         )
-        return [row[0] for row in cur.fetchall()]
+        return []
+    lit = _vector_literal(query_embedding)
+    try:
+        with connection.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id
+                FROM contacts_contact
+                WHERE embedding IS NOT NULL
+                ORDER BY embedding <=> %s::vector
+                LIMIT %s
+                """,
+                [lit, limit],
+            )
+            return [row[0] for row in cur.fetchall()]
+    except Exception as exc:
+        logger.warning("vector_ranked_ids failed (dimension mismatch?): %s", exc)
+        return []
 
 
 def rrf_merge_ranked_lists(lists: list[list[int]], k: int) -> list[int]:

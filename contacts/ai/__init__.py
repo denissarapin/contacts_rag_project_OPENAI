@@ -1,5 +1,5 @@
 """
-Чат-ассистент и RAG по контактам (промпты, retrieval, OpenAI).
+Chat assistant and RAG for contacts (prompts, retrieval, OpenAI).
 """
 
 from .chat_service import get_ai_reply

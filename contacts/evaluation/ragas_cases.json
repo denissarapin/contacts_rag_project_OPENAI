@@ -1,0 +1,78 @@
+[
+  {
+    "id": "entity_city_jan",
+    "group": "entity_exact",
+    "question": "Where does Jan Dudek live?",
+    "ground_truth": "Jan Dudek lives in Warsaw."
+  },
+  {
+    "id": "entity_phone_jan",
+    "group": "entity_exact",
+    "question": "Whose phone number is +48111111111?",
+    "ground_truth": "The phone +48111111111 belongs to Jan Dudek."
+  },
+  {
+    "id": "entity_city_maria",
+    "group": "entity_exact",
+    "question": "Find contact from Gdansk.",
+    "ground_truth": "Maria Wisniewska is from Gdansk."
+  },
+  {
+    "id": "list_city_warszawa",
+    "group": "list_intent",
+    "question": "Who lives in Warsaw?",
+    "ground_truth": "Return a Warsaw-only list. Jan Dudek and Piotr Nowak must be included."
+  },
+  {
+    "id": "list_job_programista",
+    "group": "list_intent",
+    "question": "Who works as backend developer?",
+    "ground_truth": "Return a backend developer-only list. Jan Dudek must be included."
+  },
+  {
+    "id": "list_status_lost",
+    "group": "list_intent",
+    "question": "Show contacts with status lost.",
+    "ground_truth": "Return a lost-status list. Piotr Nowak must be included."
+  },
+  {
+    "id": "followup_turn_1",
+    "group": "followup_memory",
+    "conversation_id": "jan_followup",
+    "turn": 1,
+    "question": "Where does Jan Dudek live?",
+    "ground_truth": "Jan Dudek lives in Warsaw."
+  },
+  {
+    "id": "followup_turn_2",
+    "group": "followup_memory",
+    "conversation_id": "jan_followup",
+    "turn": 2,
+    "question": "What is his status?",
+    "ground_truth": "His status is new."
+  },
+  {
+    "id": "followup_turn_3",
+    "group": "followup_memory",
+    "conversation_id": "jan_followup",
+    "turn": 3,
+    "question": "And what is his job level?",
+    "ground_truth": "His job is backend developer and his seniority is senior."
+  },
+  {
+    "id": "followup_negative_1",
+    "group": "followup_memory",
+    "conversation_id": "ambiguous_after_active",
+    "turn": 1,
+    "question": "Whose phone number is +48111111111?",
+    "ground_truth": "The phone +48111111111 belongs to Jan Dudek."
+  },
+  {
+    "id": "followup_negative_2",
+    "group": "followup_memory",
+    "conversation_id": "ambiguous_after_active",
+    "turn": 2,
+    "question": "What about Jan?",
+    "ground_truth": "Ask for clarification because multiple contacts named Jan exist."
+  }
+]

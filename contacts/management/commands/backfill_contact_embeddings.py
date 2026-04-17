@@ -5,13 +5,13 @@ from contacts.tasks import index_contact_embedding
 
 
 class Command(BaseCommand):
-    help = "Ставит в очередь Celery пересчёт embedding для контактов."
+    help = "Queue Celery tasks to recompute embeddings for contacts."
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--missing-only",
             action="store_true",
-            help="Только у записей без embedding",
+            help="Only for records without an embedding",
         )
 
     def handle(self, *args, **options):

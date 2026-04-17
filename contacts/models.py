@@ -2,6 +2,8 @@ from django.conf import settings
 from django.db import models
 from pgvector.django import VectorField
 
+CANONICAL_STATUS_NAMES = ("new", "in progress", "lost", "outdated")
+
 
 class ContactStatus(models.Model):
     name = models.CharField(max_length=50, unique=True)
@@ -15,26 +17,21 @@ class ContactStatus(models.Model):
 
 class Contact(models.Model):
     class Job(models.TextChoices):
-        PROGRAMISTA = "programista", "programista"
-        LEKARZ = "lekarz", "lekarz"
-        PIELEGNIARKA = "pielęgniarka", "pielęgniarka"
-        NAUCZYCIEL = "nauczyciel", "nauczyciel"
-        KUCHARZ = "kucharz", "kucharz"
-        KIEROWCA = "kierowca", "kierowca"
-        SPRZEDAWCA = "sprzedawca", "sprzedawca"
-        MECHANIK = "mechanik", "mechanik"
-        ELEKTRYK = "elektryk", "elektryk"
-        HYDRAULIK = "hydraulik", "hydraulik"
-        BUDOWLANIEC = "budowlaniec", "budowlaniec"
-        INZYNIER = "inżynier", "inżynier"
-        KSIEGOWY = "księgowy", "księgowy"
-        PRAWNIK = "prawnik", "prawnik"
-        POLICJANT = "policjant", "policjant"
-        STRAZAK = "strażak", "strażak"
-        FRYZJER = "fryzjer", "fryzjer"
-        KELNER = "kelner", "kelner"
-        MAGAZYNIER = "magazynier", "magazynier"
-        PRACOWNIK_BIUROWY = "pracownik biurowy", "pracownik biurowy"
+        FRONTEND_DEVELOPER = "frontend developer", "frontend developer"
+        BACKEND_DEVELOPER = "backend developer", "backend developer"
+        FULL_STACK_DEVELOPER = "full stack developer", "full stack developer"
+        MOBILE_APP_DEVELOPER = "mobile app developer", "mobile app developer"
+        DEVOPS_ENGINEER = "devops engineer", "devops engineer"
+        QA_AUTOMATION_ENGINEER = "qa automation engineer", "qa automation engineer"
+        DATA_SCIENTIST = "data scientist", "data scientist"
+        DATA_ENGINEER = "data engineer", "data engineer"
+        MACHINE_LEARNING_ENGINEER = "machine learning engineer", "machine learning engineer"
+        CYBERSECURITY_ENGINEER = "cybersecurity engineer", "cybersecurity engineer"
+        CLOUD_ENGINEER = "cloud engineer", "cloud engineer"
+        SYSTEM_ADMINISTRATOR = "system administrator", "system administrator"
+        NETWORK_ENGINEER = "network engineer", "network engineer"
+        UI_UX_DESIGNER = "ui/ux designer", "ui/ux designer"
+        DATABASE_ADMINISTRATOR = "database administrator", "database administrator"
 
     class Seniority(models.TextChoices):
         JUNIOR = "junior", "junior"
@@ -49,7 +46,7 @@ class Contact(models.Model):
     job = models.CharField(
         max_length=40,
         choices=Job.choices,
-        default=Job.PROGRAMISTA,
+        default=Job.BACKEND_DEVELOPER,
     )
     seniority = models.CharField(
         max_length=10,
@@ -121,12 +118,12 @@ class OpenAIUsageRecord(models.Model):
         choices=EmbeddingKind.choices,
         null=True,
         blank=True,
-        help_text="Только для operation=embedding: ingestion vs query; для чата — пусто.",
+        help_text="Only for operation=embedding: ingestion vs query; empty for chat.",
     )
     est_tokens_embedding_input = models.PositiveIntegerField(
         null=True,
         blank=True,
-        help_text="Оценка tiktoken по входным строкам эмбеддинга (estimated).",
+        help_text="Tiktoken estimate of embedding input strings.",
     )
 
     est_tokens_system_persona = models.PositiveIntegerField(null=True, blank=True)
@@ -163,7 +160,7 @@ class OpenAIUsageRecord(models.Model):
 
     @property
     def prompt_tokens_minus_estimated_chat_sum(self) -> int | None:
-        """Насколько prompt_tokens API больше суммы est частей (overhead формата чата)."""
+        """How much prompt_tokens (API) exceeds the sum of est parts (chat format overhead)."""
         s = self.estimated_chat_content_sum
         if s is None:
             return None

@@ -11,7 +11,7 @@ A production-style Django CRM for contact management with:
 ## Core Features
 
 - Contact CRUD (web + API)
-- CSV import with status normalization
+- Strict CSV import with English canonical schema
 - Contact status management
 - Weather data for contact cities (Open-Meteo + Nominatim)
 - AI chat assistant connected to CRM data
@@ -159,10 +159,10 @@ celery -A config beat -l info
 
 ## Management Commands
 
-- Normalize statuses:
+- Check canonical consistency (fails on unknown status/job/seniority values):
 
 ```bash
-python manage.py normalize_statuses
+python manage.py check_canonical_contacts
 ```
 
 - Backfill contact embeddings:
@@ -184,6 +184,88 @@ With Docker:
 ```bash
 docker compose exec web python manage.py test
 ```
+
+## RAG Quality Evaluation (RAGAS)
+
+This project includes a real-pipeline RAG evaluation command:
+
+```bash
+python manage.py evaluate_rag_quality --seed-fixture
+```
+
+What it does:
+- runs your real retrieval and generation pipeline (`resolve_entity_aware_rag` + `get_ai_reply`)
+- stores per-case artifacts:
+  - `question`
+  - `retrieved_contexts`
+  - `answer`
+  - `ground_truth`
+- computes RAGAS metrics:
+  - `context_recall`
+  - `context_precision`
+  - `faithfulness`
+  - `answer_relevancy`
+
+Default dataset:
+- `contacts/evaluation/ragas_cases.json`
+
+Output directory (timestamped):
+- `reports/ragas/<timestamp>/`
+
+Useful options:
+
+```bash
+# Compare retrieval quality with and without hybrid search
+python manage.py evaluate_rag_quality --seed-fixture --compare-hybrid
+
+# Run a custom dataset
+python manage.py evaluate_rag_quality --dataset path/to/your_cases.json
+```
+
+Dataset format (JSON array):
+
+```json
+[
+  {
+    "id": "case_1",
+    "question": "Who lives in Warsaw?",
+    "ground_truth": "Jan Dudek and Piotr Nowak live in Warsaw.",
+    "conversation_id": "conv_1",
+    "turn": 1
+  }
+]
+```
+
+`ground_truth` is mandatory for retrieval metrics (`context_recall` and `context_precision`).
+
+## English Canonical Mode
+
+The project now uses strict English canonical storage and retrieval:
+
+- Canonical statuses: `new`, `in progress`, `lost`, `outdated`
+- Canonical `job` values are English-only IT roles (e.g. `frontend developer`, `backend developer`, `devops engineer`, `data scientist`, `cloud engineer`).
+- CSV import requires headers:
+  - `first_name,last_name,phone_number,email,city,job,seniority,status`
+- API and AI search are English-only; non-English queries are rejected.
+
+Migration/rollout checklist:
+
+1. Backup database before migration.
+2. Run migrations:
+   ```bash
+   python manage.py migrate
+   ```
+3. Verify canonical consistency:
+   ```bash
+   python manage.py check_canonical_contacts
+   ```
+4. Run tests and RAG quality baseline:
+   ```bash
+   python manage.py test
+   python manage.py evaluate_rag_quality --seed-fixture --compare-hybrid
+   ```
+5. Rollback strategy:
+   - restore DB from backup snapshot if canonical migration validation fails.
 
 ## Notes
 

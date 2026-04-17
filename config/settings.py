@@ -151,7 +151,7 @@ CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", REDIS_URL)
 CELERY_TASK_ALWAYS_EAGER = os.getenv("CELERY_TASK_ALWAYS_EAGER", "False") == "True"
 CELERY_TASK_EAGER_PROPAGATES = True
 
-# Погода: «последний успешный» в Redis (дни) + негативный кэш геокода (сек) + фоновое обновление (сек)
+# Weather: last successful result TTL in Redis (days) + negative geocode cache (sec) + background refresh interval (sec)
 WEATHER_DISPLAY_CACHE_TTL = int(
     os.getenv("WEATHER_DISPLAY_CACHE_TTL", str(60 * 60 * 24 * 7))
 )
@@ -218,6 +218,8 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
     ],
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 25,
 }
 
 SIMPLE_JWT = {

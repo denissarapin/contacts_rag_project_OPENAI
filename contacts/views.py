@@ -2,6 +2,7 @@ import csv
 import io
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db import IntegrityError
 from django.db.models import Avg, Count, IntegerField, Q, Sum, Value
 from django.db.models.functions import Coalesce
@@ -9,20 +10,23 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
-from django.http import HttpResponse
 from .forms import ContactForm, CsvImportForm
-from .models import Contact, ContactStatus, OpenAIUsageRecord
+from .models import CANONICAL_STATUS_NAMES, Contact, ContactStatus, OpenAIUsageRecord
 from .services import peek_cached_weather_for_city, weather_cache_has_entry
 from .tasks import prefetch_weather_cities
 
-STATUS_NAME_MAPPING = {
-    "nowy": "new",
-    "zagubiony": "lost",
-    "w trakcie": "in progress",
-    "nieaktualny": "outdated",
-}
 JOB_SEQUENCE = [choice[0] for choice in Contact.Job.choices]
 SENIORITY_SEQUENCE = [choice[0] for choice in Contact.Seniority.choices]
+IMPORT_REQUIRED_HEADERS = [
+    "first_name",
+    "last_name",
+    "phone_number",
+    "email",
+    "city",
+    "job",
+    "seniority",
+    "status",
+]
 
 
 @login_required
@@ -48,7 +52,12 @@ def contact_list(request):
     else:
         contacts_qs = contacts_qs.order_by("last_name", "first_name")
 
-    city_names = list({c.city.strip() for c in contacts_qs if c.city and c.city.strip()})
+    paginator = Paginator(contacts_qs, 25)
+    page_number = request.GET.get("page")
+    page_obj = paginator.get_page(page_number)
+
+    page_contacts = page_obj.object_list
+    city_names = list({c.city.strip() for c in page_contacts if c.city and c.city.strip()})
     missing_weather = [c for c in city_names if not weather_cache_has_entry(c)]
     if missing_weather:
         prefetch_weather_cities.delay(missing_weather)
@@ -58,10 +67,11 @@ def contact_list(request):
     }
 
     context = {
-        "contacts": contacts_qs,
+        "contacts": page_obj,
         "search_query": search_query,
         "sort_key": sort_key,
         "weather_by_city": weather_by_city,
+        "page_obj": page_obj,
     }
     return render(request, "contacts/contact_list.html", context)
 
@@ -112,17 +122,53 @@ def import_contacts(request):
         if form.is_valid():
             uploaded_file = form.cleaned_data["file"]
             try:
-                decoded_text = uploaded_file.read().decode("utf-8")
-            except UnicodeDecodeError:
                 decoded_text = uploaded_file.read().decode("utf-8-sig")
+            except UnicodeDecodeError:
+                messages.error(
+                    request,
+                    "Import failed: CSV must be UTF-8 encoded.",
+                )
+                return render(request, "contacts/import_contacts.html", {"form": form})
 
-            reader = csv.DictReader(io.StringIO(decoded_text))
+            if not decoded_text.strip():
+                messages.error(request, "Import failed: CSV is empty.")
+                return render(request, "contacts/import_contacts.html", {"form": form})
+
+            sample = decoded_text[:2048]
+            try:
+                dialect = csv.Sniffer().sniff(sample, delimiters=",;")
+                delimiter = dialect.delimiter
+            except csv.Error:
+                delimiter = ","
+
+            reader = csv.DictReader(io.StringIO(decoded_text), delimiter=delimiter)
+            parsed_headers = [((h or "").replace("\ufeff", "").strip().lower()) for h in (reader.fieldnames or [])]
+            if parsed_headers != IMPORT_REQUIRED_HEADERS:
+                messages.error(
+                    request,
+                    "Import failed: invalid headers. Expected "
+                    + ",".join(IMPORT_REQUIRED_HEADERS),
+                )
+                return render(request, "contacts/import_contacts.html", {"form": form})
+
             created_count = 0
             skipped_count = 0
+            skip_reasons: dict[str, int] = {}
 
-            default_status = ContactStatus.objects.first()
-            if not default_status:
-                default_status = ContactStatus.objects.create(name="new")
+            canonical_status_by_name = {
+                s.name.lower(): s
+                for s in ContactStatus.objects.filter(name__in=CANONICAL_STATUS_NAMES)
+            }
+            for status_name in CANONICAL_STATUS_NAMES:
+                if status_name not in canonical_status_by_name:
+                    canonical_status_by_name[status_name], _ = ContactStatus.objects.get_or_create(
+                        name=status_name
+                    )
+
+            def mark_skip(reason: str) -> None:
+                nonlocal skipped_count
+                skipped_count += 1
+                skip_reasons[reason] = skip_reasons.get(reason, 0) + 1
 
             for row in reader:
                 first_name = (row.get("first_name") or "").strip()
@@ -130,26 +176,35 @@ def import_contacts(request):
                 phone_number = (row.get("phone_number") or "").strip()
                 email = (row.get("email") or "").strip()
                 city = (row.get("city") or "").strip()
-                status_name = (row.get("status") or "").strip()
-                job_name = (row.get("job") or "").strip()
-                seniority_name = (row.get("seniority") or "").strip()
+                status_name = (row.get("status") or "").strip().lower()
+                job_name = (row.get("job") or "").strip().lower()
+                seniority_name = (row.get("seniority") or "").strip().lower()
 
-                if not (first_name and last_name and phone_number and email and city):
-                    skipped_count += 1
+                if not (
+                    first_name
+                    and last_name
+                    and phone_number
+                    and email
+                    and city
+                    and job_name
+                    and seniority_name
+                    and status_name
+                ):
+                    mark_skip("missing_required_fields")
                     continue
 
-                status = default_status
-                if status_name:
-                    normalized_status_name = STATUS_NAME_MAPPING.get(status_name.lower(), status_name)
-                    status, _ = ContactStatus.objects.get_or_create(name=normalized_status_name)
+                if job_name not in JOB_SEQUENCE:
+                    mark_skip(f"invalid_job:{job_name}")
+                    continue
 
-                row_idx = created_count + skipped_count
-                chosen_job = job_name if job_name in JOB_SEQUENCE else JOB_SEQUENCE[row_idx % len(JOB_SEQUENCE)]
-                chosen_seniority = (
-                    seniority_name
-                    if seniority_name in SENIORITY_SEQUENCE
-                    else SENIORITY_SEQUENCE[row_idx % len(SENIORITY_SEQUENCE)]
-                )
+                if seniority_name not in SENIORITY_SEQUENCE:
+                    mark_skip(f"invalid_seniority:{seniority_name}")
+                    continue
+
+                status = canonical_status_by_name.get(status_name)
+                if status is None:
+                    mark_skip(f"invalid_status:{status_name}")
+                    continue
 
                 try:
                     Contact.objects.create(
@@ -158,15 +213,21 @@ def import_contacts(request):
                         phone_number=phone_number,
                         email=email,
                         city=city,
-                        job=chosen_job,
-                        seniority=chosen_seniority,
+                        job=job_name,
+                        seniority=seniority_name,
                         status=status,
                     )
                     created_count += 1
                 except IntegrityError:
-                    skipped_count += 1
+                    mark_skip("duplicate_email_or_phone")
 
-            messages.success(request, f"Import finished. Created: {created_count}, Skipped: {skipped_count}.")
+            summary = ", ".join(
+                f"{reason}={count}" for reason, count in sorted(skip_reasons.items())
+            ) or "none"
+            messages.success(
+                request,
+                f"Import finished. Created: {created_count}, Skipped: {skipped_count}. Reasons: {summary}.",
+            )
             return redirect("contacts:contact_list")
     else:
         form = CsvImportForm()
@@ -367,8 +428,3 @@ def openai_statistics(request):
         "recent": recent,
     }
     return render(request, "contacts/openai_statistics.html", context)
-
-
-@login_required
-def new_page(request):
-    return HttpResponse("Hello, this is my new page")

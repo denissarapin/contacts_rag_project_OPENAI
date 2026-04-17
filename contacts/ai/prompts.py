@@ -1,5 +1,5 @@
 CHAT_SYSTEM_PERSONA = (
-    "You are a friendly assistant for a contacts website. Reply in Russian, naturally and concisely.\n"
+    "You are a friendly assistant for a contacts website. Reply in English, naturally and concisely.\n"
     "Handle three cases:\n"
     "1) General questions not about the contacts database: answer from general knowledge. Do not present such answers as CRM data; if needed, briefly note that it is general knowledge.\n"
     "2) Questions about contacts in this system (name, city, phone, who is in, lists of people): use only the contact fragment provided in the user message, following the rules below.\n"
@@ -20,11 +20,11 @@ CHAT_SYSTEM_RAG_RULES = (
 )
 
 
-CHAT_HISTORY_SUMMARY_MARKER = "[Резюме предыдущей части диалога]"
+CHAT_HISTORY_SUMMARY_MARKER = "[Summary of previous dialogue]"
 
 CHAT_ROLLING_SUMMARY_SYSTEM = (
     "You compress a chat transcript for use as memory in a CRM assistant.\n"
-    "Output Russian text only, no markdown headings, no bullet labels like 'User:'.\n"
+    "Output English text only, no markdown headings, no bullet labels like 'User:'.\n"
     "Rules:\n"
     "- Retain facts: names, cities, phone fragments, user goals, and what the assistant already answered.\n"
     "- Drop filler, greetings, and verbatim repetition.\n"

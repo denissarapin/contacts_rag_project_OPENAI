@@ -10,5 +10,4 @@ urlpatterns = [
     path("<int:contact_id>/edit/", views.contact_update, name="contact_update"),
     path("<int:contact_id>/delete/", views.contact_delete, name="contact_delete"),
     path("import/", views.import_contacts, name="import_contacts"),
-    path("new/", views.new_page, name="new_page"),
 ]

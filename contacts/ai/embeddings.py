@@ -17,7 +17,7 @@ def _get_client() -> OpenAI:
     if _client is None:
         key = os.getenv("OPENAI_API_KEY")
         if not key:
-            raise ValueError("Не найден OPENAI_API_KEY в .env")
+            raise ValueError("OPENAI_API_KEY not found in .env")
         _client = OpenAI(api_key=key)
     return _client
 
